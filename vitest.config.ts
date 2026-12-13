@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { voucherPlugin } from './voucher-plugin';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), voucherPlugin()],
   test: {
     globals: true,
     environment: 'jsdom',

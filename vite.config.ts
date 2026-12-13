@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { voucherPlugin } from './voucher-plugin';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // GitHub Pages serves from /<repo>/. Override with VITE_BASE for a custom
@@ -15,6 +16,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    voucherPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

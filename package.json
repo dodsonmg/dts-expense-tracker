@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "gen-icons": "node scripts/gen-icons.mjs"
+    "gen-icons": "node scripts/gen-icons.mjs",
+    "test:voucher-browser": "node scripts/verify-voucher.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
@@ -43,6 +44,7 @@
     "typescript-eslint": "^8.62.1",
     "vite": "^6.0.7",
     "vite-plugin-pwa": "^0.21.1",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "esbuild": "0.25.12"
   }
 }

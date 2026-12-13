@@ -231,3 +231,20 @@ Two tables, GBP and USD kept separate throughout:
     have changed across every trip since the last backup or restore, so
     light users aren't nagged. `db.ts`'s `lastBackup` key (additive) tracks
     the baseline; dismissal is session-only.
+
+### Offline voucher worksheet
+
+The office ZIP export includes the original XLSX, numbered receipt files (if
+any), and a self-contained Start Here.html. It must work from an extracted
+local folder without a network or installation. The worksheet uses the shared
+report model, receipt numbering, and XLSX export; it does not connect to DTS
+or synchronize to the source app.
+
+The working copy permits entry-status updates, filling originally missing USD
+amounts, adding/editing/removing M&IE segments, and entering DTS category and
+account reconciliation amounts. Preserve original expense metadata and receipt
+paths. Pending USD comparisons remain incomplete; M&IE is USD-only and counts
+toward Personal. Save a separate HTML working copy (keep it beside receipts),
+reset to original with confirmation, and export updated XLSX. ZIP is available
+for any nonempty trip, including trips without receipts. Original spreadsheet
+and receipt files remain usable if local HTML scripting is blocked.

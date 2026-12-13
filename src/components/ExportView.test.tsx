@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ExportView } from './ExportView';
 import type { Expense, TripBackup } from '../types';
 import { buildBackup } from '../lib/backup';
+import JSZip from 'jszip';
 
 const exp = (over: Partial<Expense> = {}): Expense => ({
   id: 'e',
@@ -223,7 +224,7 @@ describe('ExportView — receipts zip', () => {
     onBackedUp: vi.fn(),
   };
 
-  it('is hidden when no expense has a photo', () => {
+  it('is available even when no expense has a photo', () => {
     render(
       <ExportView
         {...base}
@@ -232,7 +233,7 @@ describe('ExportView — receipts zip', () => {
       />,
     );
 
-    expect(screen.queryByRole('button', { name: /receipts \(\.zip\)/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /receipts \(\.zip\)/i })).toBeEnabled();
   });
 
   it('appears once a photo exists, and explains the numbering', () => {
@@ -273,6 +274,7 @@ describe('ExportView — receipts zip', () => {
     await waitFor(() => expect(onLoadPhoto).toHaveBeenCalledTimes(2));
     expect(onLoadPhoto).toHaveBeenCalledWith('p1');
     expect(onLoadPhoto).toHaveBeenCalledWith('p2');
+    await waitFor(() => expect(screen.getByText(/Saved dts-receipts/)).toBeInTheDocument());
   });
 
   it('includes both attachments belonging to the same expense in the ZIP', async () => {
@@ -291,6 +293,30 @@ describe('ExportView — receipts zip', () => {
     await waitFor(() => expect(onLoadPhoto).toHaveBeenCalledTimes(2));
     expect(onLoadPhoto).toHaveBeenNthCalledWith(1, 'p1');
     expect(onLoadPhoto).toHaveBeenNthCalledWith(2, 'p2');
+    await waitFor(() => expect(screen.getByText(/Saved dts-receipts/)).toBeInTheDocument());
+  });
+
+  it('packages a real worksheet with the exact receipt paths and original XLSX', async () => {
+    const capture = vi.spyOn(URL, 'createObjectURL');
+    const original = capture.getMockImplementation();
+    let exported: Blob | undefined;
+    capture.mockImplementation((blob) => {
+      if (blob instanceof Blob && blob.type === 'application/zip') exported = blob;
+      return original ? original(blob) : 'blob:test';
+    });
+    try {
+      render(<ExportView {...base} expenses={[exp({photoIds:['missing','pdf']})]}
+        onLoadPhoto={vi.fn().mockImplementation(async id => id === 'pdf' ? new Blob(['pdf'], {type:'application/pdf'}) : null)} />);
+      fireEvent.click(screen.getByRole('button', {name:/receipts \(\.zip\)/i}));
+      await waitFor(() => expect(screen.getByText(/Saved dts-receipts/)).toBeInTheDocument());
+      expect(exported).toBeDefined();
+      const zip = await JSZip.loadAsync(await exported!.arrayBuffer());
+      const doc = new DOMParser().parseFromString(await zip.file('Start Here.html')!.async('string'), 'text/html');
+      const data = JSON.parse(doc.querySelector('#voucher-data')!.textContent!);
+      expect(data.original.receipts[1]).toEqual(['receipts/receipt-01-2.pdf']);
+      expect(zip.file(data.original.receipts[1][0])).not.toBeNull();
+      expect(Object.keys(zip.files).some(name => name.endsWith('.xlsx'))).toBe(true);
+    } finally { capture.mockRestore(); }
   });
 
   it('still exports when a photo blob has gone missing', async () => {
@@ -308,6 +334,7 @@ describe('ExportView — receipts zip', () => {
     fireEvent.click(screen.getByRole('button', { name: /receipts \(\.zip\)/i }));
 
     await waitFor(() => expect(onLoadPhoto).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText(/Saved dts-receipts/)).toBeInTheDocument());
     expect(screen.queryByText(/export failed/i)).toBeNull();
   });
 });

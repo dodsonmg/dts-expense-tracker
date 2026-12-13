@@ -4,7 +4,7 @@ import type { LastBackupInfo } from '../db';
 import { buildCsv, csvFilename } from '../lib/csv';
 import { buildXlsx, xlsxFilename, XLSX_MIME } from '../lib/xlsx';
 import { buildReport } from '../lib/report';
-import { buildReceiptZip, zipFilename, ZIP_MIME, type ReceiptPhoto } from '../lib/zip';
+import { buildReceiptZip, receiptFilename, zipFilename, ZIP_MIME, type ReceiptPhoto } from '../lib/zip';
 import { backupFilename, BackupParseError, parseBackup, type Backup } from '../lib/backup';
 
 interface Props {
@@ -108,8 +108,15 @@ export function ExportView({
       }
     }
 
+    const receipts: Record<number, string[]> = {};
+    const highest = photos.reduce((max, p) => Math.max(max, p.receiptNo), 0);
+    for (const p of photos) {
+      (receipts[p.receiptNo] ??= []).push(receiptFilename(p.receiptNo, highest, p.blob.type, p.attachmentNo));
+    }
+    const { buildVoucherHtml } = await import('../voucher/html');
+    const worksheet = buildVoucherHtml({ tripName, expenses, segments, expected, accountExpected, receipts });
     return {
-      blob: await buildReceiptZip(buf, xlsxFilename(tripName), photos),
+      blob: await buildReceiptZip(buf, xlsxFilename(tripName), photos, worksheet),
       name: zipFilename(tripName),
     };
   }
@@ -214,7 +221,7 @@ export function ExportView({
         Download CSV
       </button>
 
-      {photoCount > 0 && (
+      {!empty && (
         <>
           <button
             type="button"
@@ -227,19 +234,19 @@ export function ExportView({
               })
             }
           >
-            ⇪ Export &amp; share receipts (.zip)
+            ⇪ Export voucher worksheet &amp; receipts (.zip)
           </button>
           <p className="muted small">
-            The .xlsx plus {photoCount} receipt
+            Includes Start Here.html, the .xlsx and {photoCount} receipt
             {photoCount === 1 ? '' : 's'}, numbered to match the sheet&apos;s{' '}
             <strong>Receipt #</strong> column — attach the file numbered 1 (
             <code>receipt-01.jpg</code> or <code>receipt-01.pdf</code>) to the
-            line numbered 1 as you key it into DTS.
+            line numbered 1 as you key it into DTS. Extract the ZIP and open Start Here.html on your computer to enter and verify the voucher offline.
           </p>
         </>
       )}
 
-      {busy && <p className="muted small">Building spreadsheet…</p>}
+      {busy && <p className="muted small">Building export…</p>}
       {empty && <p className="muted">Nothing to export yet.</p>}
       {status && !busy && <p className="muted small">{status}</p>}
 

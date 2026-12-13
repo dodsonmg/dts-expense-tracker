@@ -17,7 +17,7 @@ const FAQS: { q: string; a: string | string[] }[] = [
       'Log M&IE per-diem segments on their own tab.',
       'As charges land on your card / in DTS, check expenses off on List.',
       'At the end of the trip, read DTS’s own totals and enter them on Totals to reconcile.',
-      'Or, skip the in-app reconciliation and export the formatted spreadsheet straight away — it carries the same DTS comparison, for reconciling at the office instead.',
+      'Or export the voucher worksheet ZIP and complete entry, M&IE and reconciliation at the office without the phone.',
     ],
   },
   {
@@ -66,11 +66,11 @@ const FAQS: { q: string; a: string | string[] }[] = [
   },
   {
     q: 'What do I get when I export?',
-    a: 'A formatted .xlsx (mismatch rows red, USD-incomplete rows yellow, reconciliation tables up top) and a plain CSV with the same numbers as a fallback. Both are meant to work as a standalone spreadsheet at the office, where phones aren’t allowed.',
+    a: 'A formatted .xlsx (mismatch rows red, USD-incomplete rows yellow, reconciliation tables up top) and a plain CSV with the same numbers as a fallback. The voucher worksheet ZIP also includes the formatted spreadsheet, receipts and an offline browser-based worksheet for the office.',
   },
   {
     q: 'Can I attach a photo of a receipt? What about a PDF?',
-    a: 'Yes — attach up to two photos or PDFs per expense, either as you add it on Entry or later by tapping the expense on List. On browsers that support clipboard image access, copy a screenshot or image, then tap “Paste screenshot” to attach it without browsing for a file; your browser may ask for Paste permission. This is useful for keeping a foreign-currency receipt beside the card statement showing the USD charge and exchange rate. Photos are shrunk before they’re saved; PDFs are stored as-is, capped at 10 MB. Each attachment can be viewed from its own List marker and is included in the receipts ZIP.',
+    a: 'Yes — attach up to two photos or PDFs per expense, either as you add it on Entry or later by tapping the expense on List. On browsers that support clipboard image access, copy a screenshot or image, then tap “Paste screenshot” to attach it without browsing for a file; your browser may ask for Paste permission. This is useful for keeping a foreign-currency receipt beside the card statement showing the USD charge and exchange rate. Photos are shrunk before they’re saved; PDFs are stored as-is, capped at 10 MB. Use Replace file or Paste screenshot to change an attachment, and the × beside its preview to remove it. Each attachment can be viewed from its own List marker and is included in the voucher ZIP.',
   },
   {
     q: 'Are receipt photos and PDFs included in the backup file?',
@@ -78,7 +78,17 @@ const FAQS: { q: string; a: string | string[] }[] = [
   },
   {
     q: 'How do I get my receipts to the office for DTS?',
-    a: 'Use "Export & share receipts (.zip)" on the Export tab. The zip holds the same formatted .xlsx plus one file per receipt, named to match its kind — receipt-01.jpg for a photo, receipt-01.pdf for a PDF, and so on. Those numbers match the spreadsheet’s "Receipt #" column, so as you key each line into DTS you can attach the correspondingly numbered file as evidence. The button only appears once at least one expense has an attachment.',
+    a: 'Use "Export voucher worksheet & receipts (.zip)" on Export. Extract the ZIP on your computer and open Start Here.html in Edge or Chrome. The folder also contains the original formatted spreadsheet and receipt files numbered to match the Receipt # column. The worksheet is available even with no attachments.',
+  },
+  {
+    q: 'How do I complete the voucher offline?',
+    a: [
+      'Extract the entire ZIP; keep the HTML and receipts folder together. Open Start Here.html in your browser. No network is needed.',
+      'On Expenses, select each row, view receipt evidence, copy amounts, fill pending USD charges, and mark each item entered.',
+      'On M&IE, add or correct segments and rates. On Reconciliation, type the DTS totals and check differences; incomplete USD totals cannot be verified yet.',
+      'Save worksheet downloads a new HTML working copy. Move it beside the receipts folder before reopening it. Export final spreadsheet creates an updated Excel file. Neither action changes the phone app.',
+      'Keep the original ZIP. If your workplace blocks interactive local HTML, use the included spreadsheet and receipts instead.',
+    ],
   },
   {
     q: 'Does any of my data leave my phone?',
@@ -110,6 +120,17 @@ export function HelpView() {
           Open it at least once while you have signal — after that, it keeps
           working with none.
         </p>
+      </div>
+
+      <div className="card">
+        <h2>Quick start: travel to voucher</h2>
+        <ol className="help-steps">
+          <li>Create a trip and record expenses on Entry. Attach receipts as you go.</li>
+          <li>Review List for missing USD amounts and corrections; enter M&amp;IE if known.</li>
+          <li>On Export, choose the voucher worksheet ZIP and transfer it using an approved method.</li>
+          <li>Extract the ZIP at your computer, open <strong>Start Here.html</strong>, then complete entry and reconciliation.</li>
+          <li>Save a working copy and export the final spreadsheet. Changes stay in the worksheet, not the phone.</li>
+        </ol>
       </div>
 
       <div className="stack">
