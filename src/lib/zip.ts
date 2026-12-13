@@ -44,6 +44,7 @@ export async function buildReceiptZip(
   xlsxBuffer: ArrayBuffer,
   xlsxName: string,
   photos: ReceiptPhoto[],
+  worksheetHtml?: string,
 ): Promise<Blob> {
   // Dynamically imported, same convention as ExcelJS in xlsx.ts — keeps it out
   // of the statically-loaded bundle.
@@ -61,6 +62,8 @@ export async function buildReceiptZip(
       p.blob,
     );
   }
+
+  if (worksheetHtml !== undefined) zip.file('Start Here.html', worksheetHtml, { compression: 'DEFLATE' });
 
   // STORE, not DEFLATE: xlsx is already a zip and a receipt (JPEG or PDF) is
   // already compressed, so deflating again costs CPU on a phone for ~nothing.

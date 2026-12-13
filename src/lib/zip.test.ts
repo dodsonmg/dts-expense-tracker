@@ -42,6 +42,12 @@ describe('receiptFilename', () => {
 });
 
 describe('buildReceiptZip', () => {
+  it('includes the offline worksheet even when there are no receipt files', async () => {
+    const zip = await buildReceiptZip(xlsxBuf(), 'x.xlsx', [], '<html>worksheet</html>');
+    const read = await JSZip.loadAsync(await zip.arrayBuffer());
+    expect(await read.file('Start Here.html')!.async('string')).toBe('<html>worksheet</html>');
+    expect(read.file('x.xlsx')).not.toBeNull();
+  });
   it('bundles the spreadsheet at the root with photos under receipts/', async () => {
     const zip = await buildReceiptZip(xlsxBuf(), 'dts-expenses-trip.xlsx', [
       { receiptNo: 1, blob: blob('photo one') },
