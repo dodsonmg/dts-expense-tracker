@@ -328,3 +328,5 @@ bundle for the office. Phase 4's other half — **interactive
 laptop import** (item 13) — is not started; don't pull that work forward
 without being asked. Trip archiving + the backup nudge toast (Phase 5,
 invariant 12) were added beyond the original phased plan.
+
+UpdateToast tests cover manual and reconnection checks, offline state, dismissal and explicit reload. For release verification on an installed PWA, deploy a new build, reopen online, dismiss the update prompt, reload from Help and confirm the build ID changes without losing trip data.
