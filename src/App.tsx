@@ -73,7 +73,7 @@ export default function App() {
         )}
       </header>
 
-      <UpdateToast />
+      <UpdateToast showDetails={tab === 'help'} />
       <BackupNudgeToast
         visible={backupNudge.shouldNudge}
         daysSinceBackup={backupNudge.daysSinceBackup}

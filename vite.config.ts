@@ -20,7 +20,7 @@ export default defineConfig({
     react(),
     voucherPlugin(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'DTS Expense Tracker',
