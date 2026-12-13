@@ -172,3 +172,35 @@ and deployed, plus **Phase 5 (trip archiving & backup nudge)** — see
 
 - **Phase 4 — nice-to-haves:** ~~receipt photos~~ (done — see above);
   interactive laptop import is not started.
+
+## At the office: offline voucher worksheet
+
+From the active trip's Export tab, choose **Export voucher worksheet & receipts
+(.zip)**, transfer the ZIP using an approved method, and extract it on the
+workstation. Open **Start Here.html** in Edge or Chrome. No installation,
+server, or network connection is required. Keep the extracted receipts folder
+beside the HTML. The formatted original Excel spreadsheet remains a fallback.
+
+- **Expenses:** select a row, view either receipt, copy values, fill missing USD
+  amounts, and mark it entered in DTS. Dates, categories, original amounts and
+  attachments stay unchanged.
+- **M&IE:** add, edit or remove location segments, rates and full/partial days.
+  M&IE contributes only to the Personal USD total.
+- **Reconciliation:** enter the actual DTS category and reimbursement totals.
+  Differences use the same calculation as the app; USD-pending rows remain
+  incomplete until resolved.
+- **Save worksheet:** downloads a new HTML working copy; move it beside the
+  receipts folder to resume later. Preserve the original ZIP.
+- **Export final spreadsheet:** downloads an updated formatted XLSX.
+  Edits are one-way and never synchronize back to the phone.
+
+For receipts, use **Add attachment**, **Replace file**, or **Paste screenshot**
+(as supported by the browser); the × beside each preview removes that attachment.
+The ZIP is available even without receipts. Backup remains a separate operation
+and does not include receipt files.
+
+For a real-browser regression check of the exported worksheet:
+`npx playwright install chromium` followed by `npm run test:voucher-browser`
+(optionally set `CHROMIUM_PATH` to an existing Chromium executable).
+The check runs an extracted HTML file offline, exercises entry, M&IE,
+reconciliation, save/reopen and Excel export, and checks for network requests.
