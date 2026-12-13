@@ -10,6 +10,11 @@ work in two places: as a live app (at home), and as an exported spreadsheet (at
 the office, where phones aren't allowed). See [`SPEC.md`](./SPEC.md) for the full
 product spec.
 
+## Try it
+
+- [Open the tracker](https://dodsonmg.github.io/dts-expense-tracker/)
+- [Interactive guided demo](https://dodsonmg.github.io/dts-expense-tracker/demo/) — share with colleagues; fictional data only. The demo shares the production report, Excel, ZIP and offline worksheet generators, never accesses device trip storage, and is deployed with the app.
+
 ## Features
 
 - **Fast expense entry** — category and payment dropdowns, foreign-currency

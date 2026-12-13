@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { voucherPlugin } from './voucher-plugin';
@@ -13,6 +14,7 @@ export default defineConfig({
     // ExcelJS is a deliberately code-split, lazy-loaded chunk (~270 kB gzip),
     // loaded only when the user exports. Raise the advisory warning threshold.
     chunkSizeWarningLimit: 1000,
+    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), demo: fileURLToPath(new URL("./demo/index.html", import.meta.url)) } },
   },
   plugins: [
     react(),
@@ -45,6 +47,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        navigateFallbackDenylist: [/\/demo(?:\/|$)/],
+        globIgnores: ['demo/**', '**/demo-*.js', '**/demo-*.css'],
       },
     }),
   ],

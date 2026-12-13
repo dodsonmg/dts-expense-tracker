@@ -124,6 +124,7 @@ export function HelpView() {
 
       <div className="card">
         <h2>Quick start: travel to voucher</h2>
+        <p><a href={import.meta.env.BASE_URL + "demo/"} target="_blank" rel="noopener">Try or share the interactive demo</a> — a fictional trip, with no access to your real expenses.</p>
         <ol className="help-steps">
           <li>Create a trip and record expenses on Entry. Attach receipts as you go.</li>
           <li>Review List for missing USD amounts and corrections; enter M&amp;IE if known.</li>
