@@ -493,7 +493,7 @@ describe('ExpenseList — receipt photos', () => {
     await screen.findByAltText('Attached receipt');
     expect(onLoadPhoto).toHaveBeenCalledWith('p1');
 
-    await user.click(screen.getByRole('button', { name: /remove photo/i }));
+    await user.click(screen.getByRole('button', { name: /remove receipt attachment/i }));
     expect(screen.queryByAltText('Attached receipt')).toBeNull();
     expect(onRemovePhoto).not.toHaveBeenCalled();
 

@@ -289,7 +289,7 @@ describe('EntryForm — receipt photo', () => {
 
     await user.upload(screen.getByTestId('entry-photo-input'), pickFile());
     await screen.findByAltText('Attached receipt');
-    await user.click(screen.getByRole('button', { name: /remove photo/i }));
+    await user.click(screen.getByRole('button', { name: /remove receipt attachment/i }));
 
     expect(screen.queryByAltText('Attached receipt')).toBeNull();
 

@@ -125,18 +125,29 @@ export function PhotoField({
       </span>
 
       {preview && (
-        isImageAttachment(preview.type) ? (
-          <img
-            className="photo-thumb"
-            src={preview.url}
-            alt="Attached receipt"
-          />
-        ) : (
-          <div className="photo-thumb photo-thumb--file">
-            <span aria-hidden>📄</span>
-            <span>Attached receipt: PDF</span>
-          </div>
-        )
+        <div className="photo-preview">
+          {isImageAttachment(preview.type) ? (
+            <img
+              className="photo-thumb"
+              src={preview.url}
+              alt="Attached receipt"
+            />
+          ) : (
+            <div className="photo-thumb photo-thumb--file">
+              <span aria-hidden>📄</span>
+              <span>Attached receipt: PDF</span>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn--small photo-remove"
+            aria-label={slot === 1 ? 'Remove receipt attachment' : 'Remove second attachment'}
+            disabled={busy}
+            onClick={onRemove}
+          >
+            <span aria-hidden>×</span>
+          </button>
+        </div>
       )}
 
       <div className="photo-actions">
@@ -146,11 +157,7 @@ export function PhotoField({
           disabled={busy || disabled}
           onClick={() => inputRef.current?.click()}
         >
-          {preview
-            ? 'Replace photo'
-            : slot === 1
-              ? 'Add photo'
-              : 'Add second attachment'}
+          {preview ? 'Replace file' : 'Add attachment'}
         </button>
         {canPasteImage && (
           <button
@@ -160,16 +167,6 @@ export function PhotoField({
             onClick={() => void handlePaste()}
           >
             Paste screenshot
-          </button>
-        )}
-        {preview && (
-          <button
-            type="button"
-            className="btn btn--small"
-            disabled={busy}
-            onClick={onRemove}
-          >
-            Remove photo
           </button>
         )}
       </div>

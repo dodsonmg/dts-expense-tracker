@@ -475,9 +475,36 @@ select:focus {
   max-width: 100%;
 }
 
+.photo-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.photo-preview .photo-thumb {
+  min-width: 0;
+}
+
+.photo-remove {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
 .photo-actions {
   display: flex;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+.photo-actions > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .lightbox {
