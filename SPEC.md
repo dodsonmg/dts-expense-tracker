@@ -248,3 +248,7 @@ toward Personal. Save a separate HTML working copy (keep it beside receipts),
 reset to original with confirmation, and export updated XLSX. ZIP is available
 for any nonempty trip, including trips without receipts. Original spreadsheet
 and receipt files remain usable if local HTML scripting is blocked.
+
+### User-controlled app updates
+
+The app checks on registration, foreground, reconnection and every 15 minutes while visible and online. Help shows the build ID, last successful check and Check for updates button. Save unfinished work before choosing Reload; dismissing the alert leaves Reload available in Help. The service worker uses prompt mode; no trip data or storage format changes are involved.

@@ -91,6 +91,10 @@ const FAQS: { q: string; a: string | string[] }[] = [
     ],
   },
   {
+    q: 'How do I update the app?',
+    a: 'The app checks automatically when online. Check for updates in Help checks manually. Save unfinished expenses before choosing Reload. Dismiss the notification to reload later from Help.',
+  },
+  {
     q: 'Does any of my data leave my phone?',
     a: 'No accounts, no sync, no backend — everything lives on the device. The only things that ever leave are the files you choose to export and email yourself: the CSV/.xlsx, the receipts .zip, or the backup file.',
   },

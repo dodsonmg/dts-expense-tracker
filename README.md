@@ -61,8 +61,7 @@ product spec.
   be replaced before it happens. A dismissible toast nudges toward backing up
   once it's been a while and enough has changed since the last one.
 - **Installable & offline** — "Add to Home Screen"; works with no signal after
-  first load. A dismissible toast surfaces when an update is ready to reload,
-  or when the app is confirmed ready to work offline.
+  first load. The app checks on registration, foreground, reconnection and every 15 minutes while visible and online. Help shows the build ID, last successful check and Check for updates button. Save unfinished work before choosing Reload; dismissing the alert leaves Reload available in Help.
 - **Help tab** — install steps plus an FAQ walking through the domain
   concepts above (USD pending vs. incomplete vs. mismatch, M&IE vs. MILEAGE,
   what "entered in DTS" does, and so on).

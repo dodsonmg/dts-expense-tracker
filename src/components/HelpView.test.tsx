@@ -40,4 +40,9 @@ describe('HelpView', () => {
     render(<HelpView />);
     expect(screen.getByText('How do multiple trips work?')).toBeInTheDocument();
   });
+  it('explains manual updates and user-controlled reload', () => {
+    render(<HelpView />);
+    expect(screen.getByText('How do I update the app?')).toBeInTheDocument();
+    expect(screen.getByText(/Save unfinished expenses before choosing Reload/)).toBeInTheDocument();
+  });
 });
