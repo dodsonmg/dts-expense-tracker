@@ -13,63 +13,23 @@ const publicDir = join(__dirname, '..', 'public');
 mkdirSync(publicDir, { recursive: true });
 
 const BG = '#1f2933'; // matches --bg
-const BODY = '#a56a3a';
-const SPINE_A = '#6b4423';
-const SPINE_B = '#7a4e28';
-const CREAM = '#e8cda3';
-const DARK = '#2a1a10';
+const GOLD = '#cf933f';
+const CREAM = '#ffedcd';
+const DARK = '#493223';
+const TEAL = '#19a3b4';
 
-// Body ellipse the spines fan out from.
-const CX = 46, CY = 60, RX = 30, RY = 23;
-const SPINE_COUNT = 13;
-const SPINE_START_DEG = 195, SPINE_END_DEG = 350; // arc across the back
-const SPINE_LEN = 13;
-const SPINE_HALF_WIDTH = 3.2;
-
-function ellipsePoint(deg) {
-  const t = (deg * Math.PI) / 180;
-  return { x: CX + RX * Math.cos(t), y: CY + RY * Math.sin(t) };
-}
-
-// Outward unit normal/tangent at angle `deg` on the body ellipse, used to
-// place each spine's base (tangent-offset) and tip (normal-extended).
-function normal(deg) {
-  const t = (deg * Math.PI) / 180;
-  const nx = Math.cos(t) / RX;
-  const ny = Math.sin(t) / RY;
-  const len = Math.hypot(nx, ny);
-  return { x: nx / len, y: ny / len };
-}
-
-function spines() {
-  const parts = [];
-  for (let i = 0; i < SPINE_COUNT; i++) {
-    const deg = SPINE_START_DEG + ((SPINE_END_DEG - SPINE_START_DEG) * i) / (SPINE_COUNT - 1);
-    const base = ellipsePoint(deg);
-    const n = normal(deg);
-    const tan = { x: -n.y, y: n.x };
-    const tip = { x: base.x + n.x * SPINE_LEN, y: base.y + n.y * SPINE_LEN };
-    const baseA = { x: base.x + tan.x * SPINE_HALF_WIDTH, y: base.y + tan.y * SPINE_HALF_WIDTH };
-    const baseB = { x: base.x - tan.x * SPINE_HALF_WIDTH, y: base.y - tan.y * SPINE_HALF_WIDTH };
-    const fill = i % 2 === 0 ? SPINE_A : SPINE_B;
-    parts.push(
-      `<polygon points="${baseA.x.toFixed(1)},${baseA.y.toFixed(1)} ${baseB.x.toFixed(1)},${baseB.y.toFixed(1)} ${tip.x.toFixed(1)},${tip.y.toFixed(1)}" fill="${fill}" />`,
-    );
-  }
-  return parts.join('\n  ');
-}
-
-// The hedgehog, in a 100x100 viewBox, as a <g> so callers can transform it
-// (the maskable variant needs to shrink it into the safe zone).
+// Bold, simplified receipt-holding hedgehog. A single silhouette and generous
+// margins keep it recognisable at favicon and home-screen sizes.
 const hedgehogGroup = `<g>
-  <ellipse cx="30" cy="86" rx="6" ry="4" fill="${CREAM}" />
-  <ellipse cx="48" cy="88" rx="6" ry="4" fill="${CREAM}" />
-  <ellipse cx="66" cy="85" rx="6" ry="4" fill="${CREAM}" />
-  <ellipse cx="${CX}" cy="${CY}" rx="${RX}" ry="${RY}" fill="${BODY}" />
-  <path d="M 72,58 Q 90,55 92,63 Q 90,70 72,68 Z" fill="${CREAM}" />
-  <circle cx="90" cy="62" r="2.6" fill="${DARK}" />
-  <circle cx="70" cy="49" r="2.3" fill="${DARK}" />
-  ${spines()}
+  <path fill="${GOLD}" d="M18 75 Q10 75 18 63 L11 64 Q8 64 13 57 L22 47 L13 48 Q9 48 13 43 Q22 33 35 29 L25 25 Q20 22 27 20 Q40 17 52 24 L48 13 Q46 9 51 11 Q72 16 74 37 L78 61 Q76 87 49 87 Q26 87 18 75Z"/>
+  <path fill="${DARK}" d="M45 43 C35 38 38 26 48 27 Q56 27 59 32 L57 43Z"/>
+  <path fill="${CREAM}" d="M47 40 Q39 36 44 32 Q50 28 56 34 Q66 24 75 34 Q82 38 91 37 Q90 47 79 52 Q72 55 73 65 L76 80 Q80 87 70 87 H62 Q56 86 56 81 Q54 87 45 87 Q29 87 33 69 Q35 55 47 40Z"/>
+  <circle cx="69" cy="40" r="2.7" fill="${DARK}"/>
+  <circle cx="90" cy="37" r="3.2" fill="${DARK}"/>
+  <path d="M66 52 L89 52 L85 78 L81 75 L77 79 L73 75 L69 79 L65 75 L61 78 Z" fill="${CREAM}" stroke="${DARK}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M69 59 H84 M68 65 H82" stroke="${TEAL}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M48 58 Q54 65 64 61 Q70 59 71 65 Q70 71 59 72 Q50 73 44 68" fill="${CREAM}" stroke="${DARK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="87" cy="65" rx="3.8" ry="4.5" fill="${CREAM}" stroke="${DARK}" stroke-width="1.5"/>
 </g>`;
 
 // "any" purpose: rounded corners, hedgehog at its natural scale/position.
@@ -87,7 +47,7 @@ function svgAny(rounded) {
 // safe zone, so the hedgehog is shrunk and recentered; background fills
 // edge-to-edge with no rounding (the mask supplies the shape).
 function svgMaskable() {
-  const bboxCx = 48.4, bboxCy = 58; // approximate hedgehog bounding-box center
+  const bboxCx = 51, bboxCy = 49; // approximate hedgehog bounding-box center
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" fill="${BG}" />
   <g transform="translate(50 50) scale(0.72) translate(${-bboxCx} ${-bboxCy})">
