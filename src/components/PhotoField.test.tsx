@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { prepareAttachment } from '../lib/photo';
 import { PhotoField } from './PhotoField';
@@ -95,5 +95,46 @@ describe('PhotoField clipboard paste', () => {
     expect(
       await screen.findByText(/clipboard access was denied/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe('PhotoField attachment controls', () => {
+  it('keeps two actions per slot and places removal in the attached preview', async () => {
+    const user = userEvent.setup();
+    setClipboard(async () => []);
+    const removeReceipt = vi.fn();
+    const removeSecond = vi.fn();
+    const fields = (count: number) => (
+      <>
+        <PhotoField idPrefix="layout" slot={1} onSelect={vi.fn()}
+          onRemove={removeReceipt} preview={count > 0 ? { url: 'blob:receipt', type: 'application/pdf' } : null} />
+        <PhotoField idPrefix="layout" slot={2} onSelect={vi.fn()}
+          onRemove={removeSecond} preview={count > 1 ? { url: 'blob:image', type: 'image/jpeg' } : null} />
+      </>
+    );
+    const { container, rerender } = render(fields(0));
+    const checkActions = () => {
+      const rows = container.querySelectorAll<HTMLElement>('.photo-actions');
+      expect(rows).toHaveLength(2);
+      rows.forEach((row) => expect(within(row).getAllByRole('button')).toHaveLength(2));
+    };
+
+    checkActions();
+    expect(screen.getAllByRole('button', { name: 'Add attachment' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /remove .*attachment/i })).toBeNull();
+
+    rerender(fields(1));
+    checkActions();
+    expect(screen.getByRole('button', { name: 'Replace file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove receipt attachment' }).closest('.photo-preview')).not.toBeNull();
+
+    rerender(fields(2));
+    checkActions();
+    expect(screen.getAllByRole('button', { name: 'Replace file' })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Remove second attachment' }));
+    expect(removeSecond).toHaveBeenCalledOnce();
+    expect(removeReceipt).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Remove receipt attachment' }));
+    expect(removeReceipt).toHaveBeenCalledOnce();
   });
 });
