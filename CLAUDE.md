@@ -23,7 +23,7 @@ npm test           # vitest run
 
 - **Vite + React 19 + TypeScript** (strict).
 - **localForage** over IndexedDB for persistence (`src/db.ts`).
-- **vite-plugin-pwa** (`registerType: 'autoUpdate'`) for install + offline.
+- **vite-plugin-pwa** (`registerType: 'prompt'`) for install + offline.
 - CSV export is hand-rolled, no dependency (`src/lib/csv.ts`).
 
 ## Architecture
@@ -287,14 +287,10 @@ missing blob rather than failing the export.
 
 ## PWA behavior
 
-`registerType: 'autoUpdate'` (`vite.config.ts`) lets a new service worker take
-over silently once installed, but a tab already open has no way to know — it
-keeps running the old JS in memory until fully closed and relaunched.
-`UpdateToast` (mounted once in `App.tsx`, above the tab content) surfaces that
-moment via `vite-plugin-pwa`'s `useRegisterSW()` hook (through the
-`pwaRegister.ts` indirection, see above): a "Update available" banner with a
-Reload button when `needRefresh`, or a "Ready to work offline" confirmation
-when `offlineReady` — both dismissible, neither auto-hides. `BackupNudgeToast`
+ `registerType: 'prompt'` keeps updates waiting until the user chooses Reload.
+ `UpdateToast` registers once, checks on registration, foreground, reconnection,
+ and every 15 minutes while visible and online. Help shows the deployment commit,
+ last successful check, manual check, and a reload option after dismissal. `BackupNudgeToast`
 (mirroring `UpdateToast`'s mount point/styling, mounted just below it) nudges
 toward the Export tab's backup panel once `useBackupNudge` crosses both its
 day and edit-count thresholds since the last backup or restore — also
