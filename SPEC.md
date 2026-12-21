@@ -252,3 +252,7 @@ and receipt files remain usable if local HTML scripting is blocked.
 ### User-controlled app updates
 
 The app checks on registration, foreground, reconnection and every 15 minutes while visible and online. Help shows the build ID, last successful check and Check for updates button. Save unfinished work before choosing Reload; dismissing the alert leaves Reload available in Help. The service worker uses prompt mode; no trip data or storage format changes are involved.
+
+### Worksheet manual reconciliation
+
+A category, reimbursement account or grand total may be manually verified using a checkbox after comparing to DTS. Numeric DTS input remains optional and shows differences. Pending USD rows and mismatches cannot be manually verified. Manual confirmations store the displayed USD amount separately, persist in saved HTML, reset with the original worksheet, and are invalidated if the amount changes or becomes incomplete. Final XLSX labels manual confirmations as Verified manually without fabricating DTS numeric values. Phone data is unaffected.
