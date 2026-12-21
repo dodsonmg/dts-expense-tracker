@@ -252,3 +252,7 @@ and receipt files remain usable if local HTML scripting is blocked.
 ### User-controlled app updates
 
 The app checks on registration, foreground, reconnection and every 15 minutes while visible and online. Help shows the build ID, last successful check and Check for updates button. Save unfinished work before choosing Reload; dismissing the alert leaves Reload available in Help. The service worker uses prompt mode; no trip data or storage format changes are involved.
+
+### Receipt drag-out
+
+Each receipt has an experimental Drag into DTS control using Chromium DownloadURL with the original local file URL and filename. No network transfer is initiated by the worksheet. Browser and target upload support vary; retain the original receipt link and folder fallback. Acceptance requires dragging both a PDF and JPEG into the real DTS upload control and confirming the correct files arrive, not merely links.
