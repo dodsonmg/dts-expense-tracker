@@ -65,6 +65,12 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
   const data = () => state.current;
   const report = () => buildReport(data().expenses, data().segments, data().expected, data().accountExpected);
   function changed() {
+    const r = report();
+    const confirmations = data().confirmed ?? {};
+    for (const [key, value] of Object.entries(confirmations)) {
+      const row = key === 'total' ? r.accountTotal : key.startsWith('account:') ? r.accounts.find(a => 'account:' + a.account === key) : r.categories.find(a => 'category:' + a.category === key);
+      if (!row || row.usdPendingCount || Math.abs(row.usd - value) >= 0.005 || row.recon.status === 'mismatch') delete confirmations[key];
+    }
     dirty = true;
     if (pointerDown) refreshPending = true;
     else render();
@@ -92,7 +98,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
   async function exportFinal() {
     try {
       const d = data();
-      const buf = await buildXlsx(d.expenses, d.segments, d.expected, d.accountExpected);
+      const buf = await buildXlsx(d.expenses, d.segments, d.expected, d.accountExpected, d.confirmed);
       download(new Blob([buf], { type: XLSX_MIME }), 'dts-final-' + slugify(d.tripName) + '.xlsx');
       status.textContent = 'Final spreadsheet download requested.';
     } catch { status.textContent = 'Spreadsheet export failed. Save your worksheet and try again.'; }
@@ -171,21 +177,34 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
     return section;
   }
   function verifyView() {
-    const section=el('section'); section.append(el('h2','DTS reconciliation'),el('p','Enter the actual totals displayed in DTS. Pending USD amounts keep comparisons incomplete.'));
+    const section=el('section'); section.append(el('h2','DTS reconciliation'),el('p','Check a row after comparing with DTS, or enter its DTS amount to calculate a difference. Pending USD amounts keep comparisons incomplete.'));
     const table=el('table');
-    const header=el('tr'); for(const label of ['Category / account','Tracker USD','DTS USD','Difference / status']) header.append(el('th',label)); table.append(header);
-    function row(label:string, amount:number, pending:number, expected:number|null, update:(v:number|null)=>void) {
+    const header=el('tr'); for(const label of ['Category / account','Tracker USD','Verified','DTS USD (optional)','Difference / status']) header.append(el('th',label)); table.append(header);
+    function row(key:string, label:string, amount:number, pending:number, expected:number|null, update:(v:number|null)=>void) {
       const tr=el('tr');
       const input=el('td');
-      input.append(field('DTS '+label,expected==null?'':String(expected),v=>{update(v===''?null:Number(v));changed();},true));
+      input.append(field('DTS '+label,expected==null?'':String(expected),v=>{delete data().confirmed?.[key];update(v===''?null:Number(v));changed();},true));
       const delta = expected == null ? null : amount-expected;
-      tr.append(el('td',label),el('td',usd(amount)),input,el('td',pending ? 'Incomplete ('+pending+' pending)' : delta==null?'Unchecked':Math.abs(delta)<0.005?'Match':usd(delta)+' mismatch'));
+      const checked = el('input'); checked.type = 'checkbox';
+      checked.setAttribute('aria-label', 'Verified ' + label);
+      const mismatch = delta != null && Math.abs(delta) >= 0.005;
+      const confirmed = data().confirmed?.[key];
+      checked.checked = !pending && !mismatch && (confirmed !== undefined && Math.abs(confirmed - amount) < 0.005 || delta != null && !mismatch);
+      checked.disabled = !!pending || mismatch;
+      checked.onchange = () => {
+        const confirmations = data().confirmed ??= {};
+        if (checked.checked) confirmations[key] = amount;
+        else { delete confirmations[key]; update(null); }
+        changed();
+      };
+      const verification = el('td'); verification.append(checked);
+      tr.append(el('td',label),el('td',usd(amount)),verification,input,el('td',pending ? 'Incomplete ('+pending+' pending)' : mismatch ? usd(delta)+' mismatch' : checked.checked ? 'Match' : 'Unchecked'));
       table.append(tr);
     }
     const r=report();
-    for(const c of CATEGORIES) { const v=r.categories.find(x=>x.category===c)!; row(c,v.usd,v.usdPendingCount,v.recon.dts,n=>{data().expected[c as Category]=n;}); }
-    for(const a of r.accounts) row(a.label,a.usd,a.usdPendingCount,a.recon.dts,n=>{data().accountExpected[a.account as Account]=n;});
-    row('Grand total',r.accountTotal.usd,r.accountTotal.usdPendingCount,r.accountTotal.recon.dts,n=>{data().accountExpected.total=n;});
+    for(const c of CATEGORIES) { const v=r.categories.find(x=>x.category===c)!; row('category:'+c,c,v.usd,v.usdPendingCount,v.recon.dts,n=>{data().expected[c as Category]=n;}); }
+    for(const a of r.accounts) row('account:'+a.account,a.label,a.usd,a.usdPendingCount,a.recon.dts,n=>{data().accountExpected[a.account as Account]=n;});
+    row('total','Grand total',r.accountTotal.usd,r.accountTotal.usdPendingCount,r.accountTotal.recon.dts,n=>{data().accountExpected.total=n;});
     section.append(table); return section;
   }
   function render() {
