@@ -45,6 +45,7 @@ export async function buildXlsx(
   segments: MieSegment[],
   expected: DtsExpected = {},
   accountExpected: DtsAccountExpected = { gtcc: null, personal: null, total: null },
+  confirmed: Record<string, number> = {},
 ): Promise<ArrayBuffer> {
   const { default: ExcelJS } = await import('exceljs');
   const report = buildReport(expenses, segments, expected, accountExpected);
@@ -85,13 +86,15 @@ export async function buildXlsx(
     for (const r of rows) {
       const rec2: Reconcile = r.recon;
       const incomplete = r.usdPendingCount > 0;
+      const key = 'category' in r ? 'category:' + r.category : 'account' in r ? 'account:' + r.account : 'total';
+      const manual = !incomplete && rec2.status !== 'mismatch' && confirmed[key] !== undefined && Math.abs(confirmed[key] - r.usd) < 0.005;
       const row = rec.addRow([
         labelOf(r),
         r.gbp,
         r.usd,
         rec2.dts,
         rec2.delta,
-        statusText(rec2.status),
+        manual ? 'Verified manually' : statusText(rec2.status),
         incomplete ? 'yes' : '',
       ]);
       for (const c of [2, 3, 4, 5]) row.getCell(c).numFmt = MONEY_FMT;
