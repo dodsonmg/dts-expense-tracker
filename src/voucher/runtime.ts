@@ -147,19 +147,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
       if (files.length > 0 && files.length < (data().expenses[active].photoIds ?? []).filter(Boolean).length) details.append(el('p','Some referenced attachments were unavailable in the export.'));
       for (const path of files) {
         const link = el('a',path); link.href = path; link.target = '_blank'; link.rel = 'noopener';
-        const drag = el('button', 'Drag into DTS');
-        drag.type = 'button';
-        drag.draggable = true;
-        drag.title = 'Drag the receipt file into a compatible upload area. If unsupported, use the receipts folder.';
-        drag.addEventListener('dragstart', event => {
-          if (!event.dataTransfer) return;
-          const filename = path.split('/').pop()!;
-          const mime = path.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg';
-          event.dataTransfer.effectAllowed = 'copy';
-          event.dataTransfer.setData('DownloadURL', mime + ':' + filename + ':' + link.href);
-        });
-        details.append(link, drag);
-        details.append(el('p', 'If drag-out is not supported, upload the original from the receipts folder.'));
+        details.append(link);
         if (path.endsWith('.jpg')) { const img = el('img'); img.src = path; img.alt = 'Receipt '+path; details.append(img); }
         else { const frame = el('iframe'); frame.src = path; frame.title = 'PDF receipt '+path; details.append(frame); }
       }
