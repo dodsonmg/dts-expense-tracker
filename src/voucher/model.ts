@@ -6,6 +6,7 @@ export interface VoucherData {
   segments: MieSegment[];
   expected: DtsExpected;
   accountExpected: DtsAccountExpected;
+  confirmed?: Record<string, number>;
   receipts: Record<number, string[]>;
 }
 export interface VoucherState {
