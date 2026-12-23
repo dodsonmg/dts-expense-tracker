@@ -1,4 +1,4 @@
-/* global document, DataTransfer, DragEvent */
+/* global document */
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { mkdtemp, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
@@ -35,17 +35,14 @@ try {
   await page.reload();
   await page.locator('img').waitFor();
   assert.equal(await page.locator('img').evaluate(i=>i.complete && i.naturalWidth>0),true);
-  const dragHandles=page.getByRole('button',{name:'Drag into DTS'});
-  assert.equal(await dragHandles.count(),2);
-  for(const [i,name,mime] of [[0,'receipt-01.jpg','image/jpeg'],[1,'receipt-01-2.pdf','application/pdf']]){
-    const transfer=await dragHandles.nth(i).evaluate(el=>{
-      const dataTransfer=new DataTransfer();
-      el.dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
-      return {url:dataTransfer.getData('DownloadURL')};
-    });
-    // This validates the payload only; actual desktop DTS upload needs a workstation test.
-    assert.equal(transfer.url,mime+':'+name+':'+pathToFileURL(join(folder,'receipts',name)).href);
+  assert.equal(await page.getByRole('button',{name:'Drag into DTS'}).count(),0);
+  for(const name of ['receipt-01.jpg','receipt-01-2.pdf']){
+    const link=page.getByRole('link',{name:'receipts/'+name,exact:true});
+    assert.equal(await link.count(),1);
+    assert.equal(await link.getAttribute('href'),'receipts/'+name);
+    assert.equal(await link.evaluate(el=>el.href),pathToFileURL(join(folder,'receipts',name)).href);
   }
+  assert.equal(await page.locator('iframe[title="PDF receipt receipts/receipt-01-2.pdf"]').count(),1);
   await page.getByRole('button',{name:'Reconciliation',exact:true}).click();
   assert.equal(await page.getByLabel('Verified LODGING',{exact:true}).isDisabled(),true);
   assert.equal(await page.getByLabel('Verified Grand total',{exact:true}).isDisabled(),true);
