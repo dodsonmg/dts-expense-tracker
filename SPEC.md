@@ -256,3 +256,7 @@ The app checks on registration, foreground, reconnection and every 15 minutes wh
 ### Worksheet manual reconciliation
 
 A category, reimbursement account or grand total may be manually verified using a checkbox after comparing to DTS. Numeric DTS input remains optional and shows differences. Pending USD rows and mismatches cannot be manually verified. Manual confirmations store the displayed USD amount separately, persist in saved HTML, reset with the original worksheet, and are invalidated if the amount changes or becomes incomplete. Final XLSX labels manual confirmations as Verified manually without fabricating DTS numeric values. Phone data is unaffected.
+
+### Receipt drag-out
+
+Each receipt has an experimental Drag into DTS control using Chromium DownloadURL with the original local file URL and filename. No network transfer is initiated by the worksheet. Browser and target upload support vary; retain the original receipt link and folder fallback. Acceptance requires dragging both a PDF and JPEG into the real DTS upload control and confirming the correct files arrive, not merely links.

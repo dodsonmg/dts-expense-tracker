@@ -29,3 +29,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install Chromium for worksheet regression
+        run: npx playwright install --with-deps chromium
+
+      - name: Offline voucher browser regression
+        run: npm run test:voucher-browser
