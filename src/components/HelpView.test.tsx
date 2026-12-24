@@ -1,48 +1,31 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { HelpView } from './HelpView';
+import { phoneTopics, officeTopics, topics } from '../help/topics';
 
 describe('HelpView', () => {
-  it('shows install steps for both iPhone and Android', () => {
+  it('provides a collapsed screen/topic index for phone and office', () => {
     render(<HelpView />);
-    expect(screen.getByText('iPhone (Safari)')).toBeInTheDocument();
-    expect(screen.getByText(/Add to Home Screen/)).toBeInTheDocument();
-    expect(screen.getByText('Android (Chrome)')).toBeInTheDocument();
-    expect(screen.getByText(/Install app/)).toBeInTheDocument();
+    for(const id of [...phoneTopics,...officeTopics]) expect(screen.getByText(topics[id].title,{exact:true})).toBeInTheDocument();
+    for(const item of document.querySelectorAll('details')) expect(item.open).toBe(false);
   });
-
-  it('renders each FAQ as a collapsed details/summary', () => {
+  it('retains installation instructions and waits for offline readiness', () => {
     render(<HelpView />);
-    const items = document.querySelectorAll('details');
-    expect(items.length).toBeGreaterThan(0);
-    for (const item of items) {
-      expect(item.hasAttribute('open')).toBe(false);
-    }
-    expect(
-      screen.getByText('What does the "entered in DTS" checkbox actually do?'),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText(topics.install.title));
+    expect(screen.getByText(/iPhone \(Safari\)/)).toBeVisible();
+    expect(screen.getByText(/Android \(Chrome\)/)).toBeVisible();
+    expect(screen.getByText(/wait for Ready to work offline/)).toBeVisible();
   });
-
-  it('shows the workflow overview as the first FAQ item, rendered as a bulleted list', () => {
+  it('retains update, archive, backup exclusion, restore and privacy guidance', () => {
     render(<HelpView />);
-    const items = document.querySelectorAll('details summary');
-    expect(items[0].textContent).toBe('What’s the expected workflow?');
-
-    const firstDetails = items[0].closest('details')!;
-    const listItems = firstDetails.querySelectorAll('ul li');
-    expect(listItems.length).toBeGreaterThan(1);
-    // MILEAGE is itemized on Entry, not a separate tab.
-    expect(firstDetails.textContent).toMatch(/MILEAGE/);
-    expect(firstDetails.textContent).not.toMatch(/MILEAGE tab/i);
+    expect(screen.getByText(/Save unfinished entries or edits before Reload/)).toBeInTheDocument();
+    expect(screen.getByText(/backup intentionally excludes all receipt photos and PDFs/)).toBeInTheDocument();
+    expect(screen.getByText(/Restore from backup shows which trips will replace/)).toBeInTheDocument();
+    expect(screen.getByText(/does not connect to DTS, submit or approve vouchers, track your location/)).toBeInTheDocument();
   });
-
-  it('explains multiple trips', () => {
+  it('uses actual screen screenshots and local SVG references', () => {
     render(<HelpView />);
-    expect(screen.getByText('How do multiple trips work?')).toBeInTheDocument();
-  });
-  it('explains manual updates and user-controlled reload', () => {
-    render(<HelpView />);
-    expect(screen.getByText('How do I update the app?')).toBeInTheDocument();
-    expect(screen.getByText(/Save unfinished expenses before choosing Reload/)).toBeInTheDocument();
+    expect(screen.getByAltText('Actual entry screen with fictional trip data')).toHaveAttribute('src',expect.stringContaining('help/screenshots/entry.png'));
+    expect(screen.getByAltText('Recording an expense — illustrated example')).toHaveAttribute('src',expect.stringContaining('help/cartoons/entry.svg'));
   });
 });

@@ -21,7 +21,7 @@ export function MieView({ segments, onAdd, onUpdate, onDelete }: Props) {
   return (
     <div className="stack">
       <p className="muted small">
-        Per-diem allowance, USD only. Always counts toward the{' '}
+        Optional on your phone — leave this until the office worksheet if preferred. Preliminary per-diem allowance, USD only. Always counts toward the{' '}
         <strong>Personal</strong> account.
       </p>
 

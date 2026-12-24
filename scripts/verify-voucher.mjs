@@ -43,6 +43,10 @@ try {
     assert.equal(await link.evaluate(el=>el.href),pathToFileURL(join(folder,'receipts',name)).href);
   }
   assert.equal(await page.locator('iframe[title="PDF receipt receipts/receipt-01-2.pdf"]').count(),1);
+  await page.getByRole('button',{name:'Worksheet help',exact:true}).click();
+  assert.equal(await page.getByRole('dialog').getByRole('heading',{name:'Extracting and opening the ZIP'}).count(),1);
+  assert.equal(await page.getByRole('dialog').locator('svg').count(),1);
+  await page.getByRole('button',{name:'Close help',exact:true}).click();
   await page.getByRole('button',{name:'Reconciliation',exact:true}).click();
   assert.equal(await page.getByLabel('Verified LODGING',{exact:true}).isDisabled(),true);
   assert.equal(await page.getByLabel('Verified Grand total',{exact:true}).isDisabled(),true);
@@ -69,6 +73,10 @@ try {
   await page.goto(pathToFileURL(savedPath).href);
   assert.equal(await page.getByText('Personal: $387.00',{exact:true}).count(),1);
   assert.equal(await page.getByText(/1 of 1 entered/).count(),1);
+  await page.getByRole('button',{name:'Help with receipt files'}).click();
+  assert.equal(await page.getByRole('dialog').locator('svg').count(),1);
+  assert.match(await page.getByRole('dialog').innerText(),/actual file/);
+  await page.getByRole('button',{name:'Close help',exact:true}).click();
   await page.getByRole('button',{name:'Reconciliation',exact:true}).click();
   assert.equal(await page.getByLabel('Verified LODGING',{exact:true}).isChecked(),true);
   assert.equal(await page.getByLabel('Verified Grand total',{exact:true}).isChecked(),true);
@@ -90,6 +98,11 @@ try {
   assert.equal(lodging.getCell(6).value,'Verified manually');
   const total=recon.getRows(1,recon.rowCount).find(row=>row.getCell(1).value==='Total');
   assert.notEqual(total.getCell(6).value,'Verified manually');
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Reset to original',exact:true}).click();
+  await page.getByRole('button',{name:'Expenses',exact:true}).click();
+  assert.equal(await page.getByLabel('USD amount (blank = pending)').inputValue(),'');
+  assert.equal(await page.getByText(/0 of 1 entered/).count(),1);
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
-  console.log('Verified offline file, receipt rendering, USD, M&IE, reconciliation, saved/reopened HTML and final XLSX; no HTTP requests or browser errors.');
+  console.log('Verified offline file, receipt rendering, USD, M&IE, reconciliation, saved/reopened HTML with embedded help, reset and final XLSX; no HTTP requests or browser errors.');
 }finally{await browser?.close();await rm(folder,{recursive:true,force:true});}

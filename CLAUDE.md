@@ -1,10 +1,9 @@
-# DTS Expense Tracker
+# DTS Expense App
 
-Offline-first PWA to capture trip expenses on an iPhone and reconcile them
-against the **Defense Travel System (DTS)**. No backend, no accounts, no sync:
-all data lives on the device in IndexedDB; the only thing that leaves is a CSV
-the user chooses to email. See `SPEC.md` for the full product spec — it is the
-source of truth, read it before non-trivial changes.
+Offline-first PWA to prepare, collect and organize travel expenses on a phone,
+then hand off a voucher ZIP for manual DTS entry and reconciliation at the office.
+No backend, accounts or sync. See SPEC.md before non-trivial changes and
+`docs/redesign-progress.md` for coordinated-release status.
 
 ## Commands
 
@@ -122,8 +121,7 @@ npm test           # vitest run
     `vitest.config.ts` (no `VitePWA` plugin there), so mocking it directly
     fails at Vite's import-analysis step before `vi.mock` ever applies.
 - `src/components/` — one file per screen: `EntryForm`, `ExpenseList`,
-  `MieView`, `TotalsView`, `ExportView`, `HelpView` (static FAQ content, no
-  props — the one screen that isn't fed by `useTripData()`), plus
+  `MieView`, `TotalsView`, `ExportView`, `HelpView` (central shared topic index, no live-trip props), plus
   `TripSwitcher` (mounted in the header, not a tab — reachable from every
   screen; also the archive/unarchive control, with a "Show archived" toggle
   for its default-hidden rows), `UpdateToast`, `BackupNudgeToast`, plus
@@ -143,11 +141,11 @@ Note on naming: "GBP" below refers to the internal field/type (`amount_gbp`,
 currency from USD, it's just not assumed to be pounds. The UI never shows the
 literal word "GBP"; it displays that field via `FOREIGN_SYMBOL` (`£€¥`,
 `lib/format.ts`) so travelers to non-UK destinations aren't misled into
-thinking the field is pounds-only. See `HelpView`'s "What does £€¥ mean?" FAQ.
+thinking the field is pounds-only. See the shared foreign-transactions help topic.
 
 1. **Currencies are never summed together.** GBP (displayed as `£€¥`) and USD
    stay separate; there is no conversion. The CSV export keeps both; the
-   in-app Totals screen is a USD-only reconciliation view (since DTS is USD).
+   phone Totals screen is a recorded USD summary; final reconciliation is in the office worksheet.
 2. **M&IE is computed, USD only, and always Personal.** It comes from the
    per-diem calculator (`mieTotalUsd`), never from itemized rows. It feeds the
    `M&IE` category row (USD) and the Personal account bucket (USD) — never GTCC,
@@ -167,8 +165,7 @@ thinking the field is pounds-only. See `HelpView`'s "What does £€¥ mean?" FA
 7. **`entered` is reconciliation metadata, not money.** It tracks whether an
    expense has been keyed into DTS; it never affects any total. New rows default
    to `false`; legacy rows without the field are normalized to `false` on load
-   (`db.ts`). Read it via `isEntered` (defensive against `undefined`). Surfaced
-   as a per-row toggle, a "not entered only" list filter, and a CSV column.
+   (`db.ts`). Read it via `isEntered` (defensive against `undefined`). Only the office worksheet exposes entry tracking. Preserve this field on phone edits (omit it from the patch); export it in CSV, Excel and worksheet.
 8. **DTS reconciliation is USD-only** (DTS reports USD). `DtsExpected` (per
    category) and `DtsAccountExpected` (`gtcc`/`personal` reimbursement, plus
    `total` — the all-expenses grand total shown above the GTCC/Personal split,
@@ -282,8 +279,7 @@ across expenses with attachments, `null` otherwise) so the sheet and the
 filenames can't disagree, and is **recomputed per export, never persisted**.
 Names are zero-padded to the widest number so they sort naturally in Finder.
 JSZip is dynamically imported like ExcelJS, and the archive uses `STORE`.
-`ExportView` hides the button unless an expense has an attachment, and skips a
-missing blob rather than failing the export.
+`ExportView` makes ZIP primary for any nonempty trip, including M&IE-only trips and trips without attachments. It distinguishes referenced file count from expenses with files and reports unavailable blobs omitted from the ZIP. Secondary Excel/CSV and backup/restore are collapsed; the backup reminder opens the latter on every request.
 
 ## PWA behavior
 
@@ -295,10 +291,7 @@ missing blob rather than failing the export.
 toward the Export tab's backup panel once `useBackupNudge` crosses both its
 day and edit-count thresholds since the last backup or restore — also
 dismissible, no auto-hide, session-only dismissal (reappears next load if
-still overdue). `HelpView` (the `Help` tab) is the install-instructions + FAQ
-screen; keep its FAQ answers in sync with the "Domain invariants" section
-above when either changes — there's no automated check for drift between
-them.
+still overdue). `HelpView` is the central screen/topic index with installation, updates, privacy and data guidance. Keep shared topic content consistent with the domain invariants.
 
 ## Deployment
 
@@ -316,17 +309,47 @@ asset from the "any" icons — its artwork is shrunk into a safe zone since OS
 icon masks clip anything near the edges; never point `purpose: 'maskable'` at
 the same file as a plain icon.
 
-## Roadmap
+## Current workflow and release
 
-MVP (this scaffold) is Phase 1. Phases 2–3 in `SPEC.md` are done: DTS
-reconciliation (check-off, mismatch flags, `.xlsx` export), multi-trip +
-backup/restore + MILEAGE calculator + PWA install/offline polish (icon,
-update toast, Help/FAQ tab). Phase 4's **receipt photos** (item 12, invariant
-13) are done: up to two photos or PDFs per expense (photos compressed on capture,
-PDFs size-capped and stored as-is), device-local, with the numbered `.zip`
-bundle for the office. Phase 4's other half — **interactive
-laptop import** (item 13) — is not started; don't pull that work forward
-without being asked. Trip archiving + the backup nudge toast (Phase 5,
-invariant 12) were added beyond the original phased plan.
+Phone List has no DTS entry toggles, entered styling/filter or editor field.
+Phone Totals uses existing calculations for recorded USD grand total, accounts,
+categories, pending counts and incomplete indicators. M&IE is optional and
+preliminary on the phone. Do not restore phone reconciliation controls.
 
-UpdateToast tests cover manual and reconnection checks, offline state, dismissal and explicit reload. For release verification on an installed PWA, deploy a new build, reopen online, dismiss the update prompt, reload from Help and confirm the build ID changes without losing trip data.
+The data model, legacy migrations, PWA identity, storage keys, historical DTS
+values and entered flags remain compatible. The simplification removes controls,
+not data. Financial reconciliation tests remain in lib and worksheet coverage.
+
+`src/help/topics.ts` is the shared instructional source for phone, public overview
+and office help. `HelpProvider` keeps underlying screens mounted while a native
+modal provides focus containment, Escape and focus return. Do not implement help
+by switching tabs. `scripts/gen-help-cartoons.mjs` produces public SVGs and the
+embedded `src/help/cartoons.ts`; edit the generator and regenerate both. The user
+approved the three representative Entry/List/Export drafts in this session.
+Real screenshots use fictional data and are generated by `scripts/capture-help.mjs`.
+
+Office help uses inline SVG/text/styles in the bundled worksheet runtime. Saved
+HTML copies retain help; remove any open help dialog from the saved DOM before
+serializing. No required CDN, image, font or script requests. Receipt paths remain
+relative to the extracted folder. Never reintroduce the reverted direct browser
+receipt drag-out experiment: select or drag actual files from the receipts folder.
+
+`buildVoucherHtml(data, {publicExample:true})` is only for the optional public
+worksheet and suppresses file-save/export/reset actions there. Production defaults
+retain all actions. Do not let the public example read real trip storage. The
+/demo/ page is an explanatory overview with actual screenshots, not simulated
+phone forms or an invented review/export screen. Deep help links use #help-topic.
+
+Keep the existing manual verification snapshots: optional numeric DTS values,
+separate confirmation amounts, invalidation after financial changes, pending/
+mismatch exclusion and truthful final Excel status. Preserve the original Excel
+fallback in every real voucher ZIP.
+
+Run `npm test`, lint, typecheck, build, `npm run test:voucher-browser` and
+`npm run test:app-browser`; both browser regressions are required in CI. The
+app browser regression serves dist on port 5184 and tests the actual built PWA.
+See docs/acceptance.md for iPhone and workplace-browser checks. macOS sandbox
+restrictions may require authorized execution of Chromium outside the sandbox.
+
+No partially completed production deployment. Finish the integration branch,
+open the coordinated release PR, verify required CI and publish app/demo together.

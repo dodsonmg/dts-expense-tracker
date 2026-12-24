@@ -23,8 +23,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'DTS Expense Tracker',
-        short_name: 'DTS Expenses',
+        name: 'DTS Expense App',
+        short_name: 'DTS Expense App',
         description:
           'Offline-first tool to capture trip expenses and reconcile them against DTS.',
         theme_color: '#1f2933',

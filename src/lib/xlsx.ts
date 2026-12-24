@@ -51,7 +51,7 @@ export async function buildXlsx(
   const report = buildReport(expenses, segments, expected, accountExpected);
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'DTS Expense Tracker';
+  wb.creator = 'DTS Expense App';
   wb.created = new Date();
 
   // --- Reconcile sheet: tables at the top ---

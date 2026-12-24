@@ -1,6 +1,6 @@
 ---
 name: verifier-gui
-description: This project's GUI verifier for the /verify skill — drives the DTS Expense Tracker in a real browser (Playwright) to visually confirm a UI change, beyond what vitest/RTL asserts.
+description: This project's GUI verifier for the /verify skill — drives the DTS Expense App in a real browser (Playwright) to visually confirm a UI change, beyond what vitest/RTL asserts.
 ---
 
 The generic `/verify` skill looks for a `verifier-*` skill matching the
@@ -60,10 +60,11 @@ Key selectors (all accessible-name based; the tab bar's icon glyphs are
 
 - Tabs: `page.getByRole('button', { name: 'Entry', exact: true })` — same
   pattern for `List`, `M&IE`, `Totals`, `Export`, `Help`.
-- Help tab: static content, no live data — the install card shows steps for
-  both platforms, `getByText('iPhone (Safari)')` / `getByText('Android
-  (Chrome)')`, FAQ items are native `<details>`/`<summary>`
-  (`page.locator('details').count()`, click the `summary` text to expand).
+- Help tab: central topic index in native `<details>`. Installation guidance is
+  under “Installation and offline use”; update/build controls remain above the
+  index. Question marks open native dialogs without unmounting the current screen.
+  Escape or Close help returns focus. Central Help also keeps the prior screen
+  mounted; use Return to Entry/List/etc. to resume an unfinished draft.
 - Entry form: `getByLabel('£€¥ (receipt)')` (the foreign-currency field —
   labeled with a generic currency-symbol combo, not tied to any one
   currency; `getByLabel(/£€¥/)` also works and is less brittle), `getByLabel('USD (DTS)')`,
@@ -113,13 +114,9 @@ Key selectors (all accessible-name based; the tab bar's icon glyphs are
     `headless: false` renders the PDF content normally. Assert on the
     `<embed>`'s presence/type in headless mode; only fall back to `headless:
     false` if you need to eyeball the rendered PDF content itself.
-- Totals inputs: `getByLabel('DTS USD total for LODGING')`,
-  `getByLabel('DTS USD reimbursement for GTCC')` (also `Personal`).
-- Recon row state: `page.$$eval('.recon__row', els => els.map(el =>
-  ({ text: el.textContent, className: el.className })))` — cheapest way to
-  confirm which highlight class (`recon__row--mismatch`,
-  `recon__row--incomplete`, etc.) actually won, and read off the rendered
-  text in one shot.
+- Totals: `.summary-row` contains recorded USD/category/account values. There
+  are no DTS inputs. Pending rows use `.summary-row--incomplete`; M&IE is
+  preliminary and Personal. DTS comparisons and entry tracking are worksheet-only.
 - Screenshot: `page.screenshot({ path: '/tmp/whatever.png', fullPage: true })`,
   then `Read` the PNG to eyeball it.
 
@@ -141,8 +138,7 @@ CSV is readable directly (`buf.toString('utf8')`); for `.xlsx`, load it with
 `readBack` helper does.
 
 The receipts bundle — `getByRole('button', { name: /receipts \(\.zip\)/i })` —
-is **only rendered when at least one expense has a photo**, so attach one first
-or you'll be hunting a button that was never mounted. It goes through
+is the primary export for any nonempty trip, even with no attachments or with M&IE only. It goes through
 `shareBlob`, so headless Chromium falls back to a download like the others.
 Read it back with `JSZip.loadAsync(buf)` (a project dependency) and check
 `Object.values(zip.files).filter(f => !f.dir).map(f => f.name)` — note JSZip
@@ -155,7 +151,7 @@ what was actually attached to that row, not just `.jpg` unconditionally.
 
 ## Backup / restore
 
-Also on the Export tab, below the CSV/xlsx buttons, in a "Backup" card:
+On Export, expand “Other export formats” for CSV/Excel. Expand “Backup and restore” for:
 `getByRole('button', { name: 'Download backup (JSON)' })` (same download-event
 capture as above; it's JSON, readable directly) and `getByRole('button', {
 name: 'Restore from backup…' })`, which just clicks a hidden `input[type=file]`
@@ -179,8 +175,7 @@ reachable from a fresh-database bootstrap with few expenses,
 so don't try to force it; confirm via code review or by seeding `db.ts`'s
 `lastBackup` key directly if it genuinely needs visual verification. Text:
 `text=/It's been \d+ days since your last backup/` or `text=/never backed
-up/`, `getByRole('button', { name: 'Back up now' })` (switches to the Export
-tab), dismiss via `getByRole('button', { name: 'Dismiss' })`.
+up/`, `getByRole('button', { name: 'Back up now' })` (switches to Export and opens its collapsed backup section), dismiss via `getByRole('button', { name: 'Dismiss' })`.
 
 ## Trip switcher
 

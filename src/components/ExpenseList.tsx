@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ITEMIZED_CATEGORIES,
-  isEntered,
   isUsdPending,
   type Expense,
   type ItemizedCategory,
@@ -37,7 +36,6 @@ export function ExpenseList({
   onLoadPhoto,
 }: Props) {
   const [pendingOnly, setPendingOnly] = useState(false);
-  const [outstandingOnly, setOutstandingOnly] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ url: string; type: string } | null>(
     null,
@@ -61,17 +59,12 @@ export function ExpenseList({
     () =>
       [...expenses]
         .filter((e) => !pendingOnly || isUsdPending(e))
-        .filter((e) => !outstandingOnly || !isEntered(e))
         .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
-    [expenses, pendingOnly, outstandingOnly],
+    [expenses, pendingOnly],
   );
 
   const pendingCount = useMemo(
     () => expenses.filter(isUsdPending).length,
-    [expenses],
-  );
-  const outstandingCount = useMemo(
-    () => expenses.filter((e) => !isEntered(e)).length,
     [expenses],
   );
 
@@ -90,14 +83,7 @@ export function ExpenseList({
           />
           <span>USD pending only ({pendingCount})</span>
         </label>
-        <label className="filter">
-          <input
-            type="checkbox"
-            checked={outstandingOnly}
-            onChange={(e) => setOutstandingOnly(e.target.checked)}
-          />
-          <span>Not entered in DTS only ({outstandingCount})</span>
-        </label>
+
       </div>
 
       {sorted.length === 0 ? (
@@ -125,28 +111,16 @@ export function ExpenseList({
             ) : (
               <li
                 key={e.id}
-                className={`row${isEntered(e) ? ' row--entered' : ''}`}
+                className="row"
               >
-                <button
-                  type="button"
-                  className={`row__check${isEntered(e) ? ' row__check--on' : ''}`}
-                  aria-pressed={isEntered(e)}
-                  aria-label={
-                    isEntered(e)
-                      ? 'Entered in DTS — tap to unmark'
-                      : 'Mark as entered in DTS'
-                  }
-                  onClick={() => onUpdate(e.id, { entered: !isEntered(e) })}
-                >
-                  <span aria-hidden>{isEntered(e) ? '✓' : ''}</span>
-                </button>
                 <div
                   className="row__body"
                   onClick={() => setEditing(e.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(ev) => {
-                    if (ev.key === 'Enter' || ev.key === ' ') setEditing(e.id);
+                    if (ev.target !== ev.currentTarget) return;
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(e.id); }
                   }}
                 >
                   <div className="row__main">
@@ -232,7 +206,6 @@ function EditRow({
   );
   const [payment, setPayment] = useState<Payment>(expense.payment);
   const [note, setNote] = useState(expense.note);
-  const [entered, setEntered] = useState(isEntered(expense));
 
   // Photo edits stage like every other field in this row — they commit on Save
   // and are discarded on Cancel. `undefined` = untouched, `null` = remove the
@@ -419,14 +392,6 @@ function EditRow({
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
-      <label className="filter">
-        <input
-          type="checkbox"
-          checked={entered}
-          onChange={(e) => setEntered(e.target.checked)}
-        />
-        <span>Entered in DTS</span>
-      </label>
 
       {[0, 1].map((slot) => (
         <PhotoField
@@ -473,7 +438,6 @@ function EditRow({
               amount_usd: useCalculator ? mileageUsd : parseAmount(usd),
               payment,
               note: note.trim(),
-              entered,
               miles: useCalculator ? milesNum : null,
               rate: useCalculator ? rateNum : null,
             });
