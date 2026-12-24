@@ -21,8 +21,10 @@ try {
  await page.screenshot({path:'public/help/screenshots/list.png',fullPage:true});
  for(const [name,file] of [['M&IE','mie'],['Totals','totals'],['Export','export']]){
   await page.getByRole('button',{name,exact:true}).click();
+  if (file === 'export') await page.setViewportSize({width:390,height:960});
   await page.screenshot({path:`public/help/screenshots/${file}.png`,fullPage:true});
  }
+ await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:/^Trip:/}).click();
  await page.screenshot({path:'public/help/screenshots/trips.png',fullPage:true});
  await mkdir('docs/artwork-review',{recursive:true});

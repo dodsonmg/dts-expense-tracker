@@ -56,6 +56,15 @@ try {
  assert.equal(await page.getByText('$190.48',{exact:true}).count(),1);
  await page.getByRole('button',{name:'Export',exact:true}).click();
  const primary=page.getByRole('button',{name:/receipts \(\.zip\)/});
+ for (const width of [320, 375, 390]) {
+  await page.setViewportSize({width, height:844});
+  assert.ok(await primary.evaluate(button => {
+   const bounds = button.getBoundingClientRect();
+   const card = button.parentElement.getBoundingClientRect();
+   return bounds.left >= card.left && bounds.right <= card.right &&
+    button.scrollWidth <= button.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
+  }), 'Voucher button fits the card at ' + width + 'px');
+ }
  assert.match(await primary.getAttribute('class'),/btn--primary/);
  assert.equal(await page.getByRole('button',{name:'Download CSV'}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Download backup (JSON)'}).count(),0);
