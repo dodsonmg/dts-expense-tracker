@@ -304,6 +304,10 @@ select:focus {
   flex: 0 0 auto;
 }
 .btn--big {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   padding: 1rem;
   font-size: 1.05rem;
 }
