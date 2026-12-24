@@ -34,7 +34,7 @@ const tripBackup = (over: Partial<TripBackup> = {}): TripBackup => ({
 });
 
 describe('ExportView', () => {
-  it('offers .xlsx (primary) and CSV exports', () => {
+  it('offers ZIP as primary with collapsed standalone .xlsx and CSV exports', () => {
     render(
       <ExportView
         onLoadPhoto={vi.fn().mockResolvedValue(null)}
@@ -49,6 +49,7 @@ describe('ExportView', () => {
         onBackedUp={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByText('Other export formats'));
     expect(
       screen.getByRole('button', { name: /export & share \.xlsx/i }),
     ).toBeEnabled();
@@ -74,7 +75,7 @@ describe('ExportView', () => {
       />,
     );
     expect(
-      screen.getByRole('button', { name: /export & share \.xlsx/i }),
+      screen.getByRole('button', { name: /receipts \(\.zip\)/i }),
     ).toBeDisabled();
     expect(screen.getByText(/nothing to export yet/i)).toBeInTheDocument();
   });
@@ -97,6 +98,7 @@ describe('ExportView', () => {
       />,
     );
 
+    fireEvent.click(screen.getByText('Backup and restore'));
     const trips = [tripBackup(), tripBackup({ id: 't2', name: 'Ramstein Sep 2026', expenses: [] })];
     const json = buildBackup(trips);
     const file = new File([json], 'dts-backup-2026-07-01.json', {
@@ -139,6 +141,7 @@ describe('ExportView', () => {
       />,
     );
 
+    fireEvent.click(screen.getByText('Backup and restore'));
     const file = new File(['not json'], 'bad.json', {
       type: 'application/json',
     });
@@ -172,6 +175,7 @@ describe('ExportView', () => {
         onBackedUp={onBackedUp}
       />,
     );
+    fireEvent.click(screen.getByText('Backup and restore'));
     fireEvent.click(screen.getByRole('button', { name: /download backup/i }));
     await waitFor(() => expect(onDownloadBackup).toHaveBeenCalled());
     await waitFor(() => expect(onBackedUp).toHaveBeenCalled());
@@ -249,7 +253,7 @@ describe('ExportView — receipts zip', () => {
       screen.getByRole('button', { name: /receipts \(\.zip\)/i }),
     ).toBeEnabled();
     // Singular: only one of the two expenses has a photo.
-    expect(screen.getByText(/1 receipt,/)).toBeInTheDocument();
+    expect(screen.getByText(/1 referenced attachment across 1 expense/)).toBeInTheDocument();
     expect(screen.getByText(/Receipt #/)).toBeInTheDocument();
   });
 

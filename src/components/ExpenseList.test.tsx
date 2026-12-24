@@ -29,123 +29,37 @@ const exp = (over: Partial<Expense> = {}): Expense => ({
   ...over,
 });
 
-describe('ExpenseList — entered-in-DTS', () => {
-  it('marks an item entered via its toggle', async () => {
-    const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[exp({ id: 'a', entered: false })]}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole('button', { name: /mark as entered in dts/i }),
-    );
-    expect(onUpdate).toHaveBeenCalledWith('a', { entered: true });
-  });
-
-  it('unmarks an already-entered item', async () => {
-    const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[exp({ id: 'a', entered: true })]}
-        onUpdate={onUpdate}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByRole('button', { name: /tap to unmark/i }));
-    expect(onUpdate).toHaveBeenCalledWith('a', { entered: false });
-  });
-
-  it('toggling entered does not open the row editor', async () => {
-    const user = userEvent.setup();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[exp({ id: 'a' })]}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole('button', { name: /mark as entered in dts/i }),
-    );
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-  });
-
-  it('opens the editor when the row body is clicked', async () => {
-    const user = userEvent.setup();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[exp({ id: 'a', category: 'LODGING' })]}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(screen.getByText('LODGING'));
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-  });
-
-  it('"not entered only" filter hides entered items', async () => {
-    const user = userEvent.setup();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[
-          exp({ id: 'a', category: 'LODGING', entered: true }),
-          exp({ id: 'b', category: 'TRANSPORT', entered: false }),
-        ]}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-
+describe('ExpenseList — phone review', () => {
+  it('shows historical entered and unentered rows without DTS controls or styling', () => {
+    render(<ExpenseList {...photoProps} expenses={[exp({ id: 'a', entered: true }), exp({ id: 'b', entered: false, category: 'TRANSPORT' })]} onUpdate={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('LODGING')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('checkbox', { name: /not entered in dts only/i }),
-    );
-    expect(screen.queryByText('LODGING')).toBeNull();
     expect(screen.getByText('TRANSPORT')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /entered.*DTS/i })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /entered.*DTS/i })).toBeNull();
+    expect(document.querySelector('.row--entered')).toBeNull();
   });
-
-  it('combines with the USD-pending filter (intersection)', async () => {
+  it.each([true, false])('editing preserves the historical entered=%s status by omitting it from the patch', async entered => {
+    const user = userEvent.setup(); const onUpdate = vi.fn();
+    const original = exp({ entered });
+    render(<ExpenseList {...photoProps} expenses={[original]} onUpdate={onUpdate} onDelete={vi.fn()} />);
+    await user.click(screen.getByText('LODGING'));
+    expect(screen.queryByRole('checkbox', { name: /entered.*DTS/i })).toBeNull();
+    await user.type(screen.getByLabelText('Note'), 'Updated hotel');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const patch = onUpdate.mock.calls[0][1];
+    expect(patch).not.toHaveProperty('entered');
+    expect({ ...original, ...patch }).toMatchObject({ entered, note: 'Updated hotel' });
+  });
+  it('filters USD pending irrespective of historical entry status and retains newest-first sorting', async () => {
     const user = userEvent.setup();
-    render(
-      <ExpenseList
-        {...photoProps}
-        expenses={[
-          // pending + not entered  -> survives both filters
-          exp({ id: 'a', note: 'aaa', amount_gbp: 5, amount_usd: null, entered: false }),
-          // pending + entered      -> removed by "not entered only"
-          exp({ id: 'b', note: 'bbb', amount_gbp: 5, amount_usd: null, entered: true }),
-          // not pending + not entered -> removed by "usd pending only"
-          exp({ id: 'c', note: 'ccc', amount_gbp: 5, amount_usd: 6, entered: false }),
-        ]}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole('checkbox', { name: /usd pending only/i }),
-    );
-    await user.click(
-      screen.getByRole('checkbox', { name: /not entered in dts only/i }),
-    );
-
-    expect(screen.getByText('aaa')).toBeInTheDocument();
-    expect(screen.queryByText('bbb')).toBeNull();
-    expect(screen.queryByText('ccc')).toBeNull();
+    render(<ExpenseList {...photoProps} expenses={[
+      exp({ id:'a', date:'2026-07-01', note:'Older pending', amount_gbp:5, amount_usd:null, entered:true }),
+      exp({ id:'b', date:'2026-07-03', note:'Newer pending', amount_gbp:5, amount_usd:null }),
+      exp({ id:'c', note:'Complete', amount_usd:6 }),
+    ]} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+    await user.click(screen.getByRole('checkbox', { name: /USD pending only/i }));
+    expect(screen.queryByText('Complete')).toBeNull();
+    expect([...document.querySelectorAll('.row__note')].map(x => x.textContent)).toEqual(['Newer pending', 'Older pending']);
   });
 });
 

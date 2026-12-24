@@ -26,6 +26,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 export default function App() {
+  const [backupRequested, setBackupRequested] = useState(false);
   const [tab, setTab] = useState<TabId>('entry');
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const trips = useTrips();
@@ -59,7 +60,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app__header">
-        <h1>DTS Expense Tracker</h1>
+        <h1>DTS Expense App</h1>
         {trips.loaded && (
           <TripSwitcher
             trips={trips.trips}
@@ -78,7 +79,7 @@ export default function App() {
         visible={backupNudge.shouldNudge}
         daysSinceBackup={backupNudge.daysSinceBackup}
         onDismiss={backupNudge.dismiss}
-        onGoToBackup={() => setTab('export')}
+        onGoToBackup={() => { setBackupRequested(true); setTab('export'); }}
       />
 
       {restoreMessage && (
@@ -124,13 +125,11 @@ export default function App() {
           <TotalsView
             expenses={trip.expenses}
             segments={trip.segments}
-            expected={trip.dtsExpected}
-            accountExpected={trip.dtsAccountExpected}
-            onSetDts={trip.setDtsExpected}
-            onSetAccountDts={trip.setDtsAccountExpected}
+
           />
         ) : tab === 'export' ? (
           <ExportView
+            openBackup={backupRequested}
             tripName={activeTrip?.name ?? ''}
             expenses={trip.expenses}
             segments={trip.segments}

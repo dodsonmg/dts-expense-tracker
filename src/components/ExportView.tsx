@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { hasPhoto, type DtsAccountExpected, type DtsExpected, type Expense, type MieSegment } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import { hasPhoto, isUsdPending, type DtsAccountExpected, type DtsExpected, type Expense, type MieSegment } from '../types';
 import type { LastBackupInfo } from '../db';
 import { buildCsv, csvFilename } from '../lib/csv';
 import { buildXlsx, xlsxFilename, XLSX_MIME } from '../lib/xlsx';
@@ -8,6 +8,7 @@ import { buildReceiptZip, receiptFilename, zipFilename, ZIP_MIME, type ReceiptPh
 import { backupFilename, BackupParseError, parseBackup, type Backup } from '../lib/backup';
 
 interface Props {
+  openBackup?: boolean;
   tripName: string;
   expenses: Expense[];
   segments: MieSegment[];
@@ -31,6 +32,7 @@ function relativeDays(at: string): string {
 // is primary; a plain CSV is kept as a lightweight fallback. Sharing uses the
 // Web Share API (iOS shows Mail) with a download fallback.
 export function ExportView({
+  openBackup = false,
   tripName,
   expenses,
   segments,
@@ -42,14 +44,24 @@ export function ExportView({
   lastBackup,
   onBackedUp,
 }: Props) {
+  const [missingAttachments, setMissingAttachments] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingRestore, setPendingRestore] = useState<Backup | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const backupRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (openBackup && backupRef.current) {
+      backupRef.current.open = true;
+      backupRef.current.scrollIntoView?.({ block: 'start' });
+    }
+  }, [openBackup]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const empty = expenses.length === 0 && segments.length === 0;
-  const photoCount = expenses.filter(hasPhoto).length;
+  const receiptExpenseCount = expenses.filter(hasPhoto).length;
+  const attachmentCount = expenses.reduce((n, e) => n + e.photoIds.filter(Boolean).length, 0);
+  const pendingCount = expenses.filter(isUsdPending).length;
 
   async function shareBlob(blob: Blob, name: string, type: string) {
     const file = new File([blob], name, { type });
@@ -96,6 +108,7 @@ export function ExportView({
     // report.expenses is a 1:1 map over `expenses`, so indexes line up. Each
     // attachment keeps the row's receipt number and gets its own suffix.
     const photos: ReceiptPhoto[] = [];
+    let missing = 0;
     for (let i = 0; i < expenses.length; i++) {
       const receiptNo = report.expenses[i].receiptNo;
       if (receiptNo == null) continue;
@@ -105,9 +118,11 @@ export function ExportView({
         // A missing blob shouldn't sink the whole export — the sheet still has
         // the row, it just won't have evidence attached.
         if (blob) photos.push({ receiptNo, attachmentNo: slot + 1, blob });
+        else missing++;
       }
     }
 
+    setMissingAttachments(missing);
     const receipts: Record<number, string[]> = {};
     const highest = photos.reduce((max, p) => Math.max(max, p.receiptNo), 0);
     for (const p of photos) {
@@ -177,12 +192,18 @@ export function ExportView({
 
   return (
     <div className="stack">
-      <p className="muted small">
-        A formatted <strong>.xlsx</strong> with the reconciliation tables (by
-        category and by account, mismatches highlighted) at the top and the raw
-        rows behind them — the office reconciliation view. CSV is also available.
-      </p>
-
+      <section className="card stack" aria-label="Voucher package">
+        <h2>Export {tripName}</h2>
+        <p>{expenses.length} expense{expenses.length === 1 ? '' : 's'} · {attachmentCount} referenced attachment{attachmentCount === 1 ? '' : 's'} across {receiptExpenseCount} expense{receiptExpenseCount === 1 ? '' : 's'}.</p>
+        <p className={pendingCount ? 'warning small' : 'muted small'}>{pendingCount} expense{pendingCount === 1 ? '' : 's'} with USD pending{pendingCount ? ' — review these before handoff, or complete them in the worksheet.' : '.'}</p>
+        <button type="button" className="btn btn--primary btn--big" disabled={empty || busy}
+          onClick={() => withBusy(async () => { const { blob, name } = await makeZip(); await shareBlob(blob, name, ZIP_MIME); })}>
+          ⇪ Export voucher worksheet &amp; receipts (.zip)
+        </button>
+        <p className="muted small">Includes <strong>Start Here.html</strong>, the original Excel workbook and available numbered receipt files matching the <strong>Receipt #</strong> column. Each expense can have two attachments. Unavailable files are reported after export.</p>
+        <p className="muted small">Transfer the ZIP using an approved method. On your office computer, extract the entire ZIP and open Start Here.html in Edge or Chrome alongside DTS. Keep the receipts folder beside it. Enter expenses, attach the corresponding actual files from that folder, finalize M&amp;IE and verify totals. Save a working copy to keep progress. Worksheet changes do not synchronize back to your phone. The Excel workbook is a fallback if local HTML is blocked.</p>
+      </section>
+      <details className="card"><summary>Other export formats</summary><div className="stack secondary-controls">
       <button
         type="button"
         className="btn btn--primary btn--big"
@@ -221,41 +242,18 @@ export function ExportView({
         Download CSV
       </button>
 
-      {!empty && (
-        <>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              withBusy(async () => {
-                const { blob, name } = await makeZip();
-                await shareBlob(blob, name, ZIP_MIME);
-              })
-            }
-          >
-            ⇪ Export voucher worksheet &amp; receipts (.zip)
-          </button>
-          <p className="muted small">
-            Includes Start Here.html, the .xlsx and {photoCount} receipt
-            {photoCount === 1 ? '' : 's'}, numbered to match the sheet&apos;s{' '}
-            <strong>Receipt #</strong> column — attach the file numbered 1 (
-            <code>receipt-01.jpg</code> or <code>receipt-01.pdf</code>) to the
-            line numbered 1 as you key it into DTS. Extract the ZIP and open Start Here.html on your computer to enter and verify the voucher offline.
-          </p>
-        </>
-      )}
+      </div></details>
 
+      {missingAttachments > 0 && <p role="alert">{missingAttachments} referenced attachment{missingAttachments === 1 ? ' was' : 's were'} unavailable and omitted from the ZIP. Check the original files before handoff.</p>}
       {busy && <p className="muted small">Building export…</p>}
       {empty && <p className="muted">Nothing to export yet.</p>}
       {status && !busy && <p className="muted small">{status}</p>}
 
-      <div className="card stack">
-        <h2>Backup</h2>
+      <details className="card" ref={backupRef}><summary>Backup and restore</summary><div className="stack secondary-controls">
         <p className="muted small">
-          A full backup of <strong>every trip on this device</strong> (all
+          A JSON backup of <strong>every trip on this device</strong> (all
           expenses, M&amp;IE segments, and DTS totals) as a single JSON file —
-          for moving to a new device, not for the office. Restoring{' '}
+          for moving to a new device. Receipt photos and PDFs are excluded; preserve them separately or in the voucher ZIP. This is separate from the office voucher package. Restoring{' '}
           <strong>replaces</strong> every trip currently on this device.
         </p>
 
@@ -313,7 +311,7 @@ export function ExportView({
             </button>
           </div>
         )}
-      </div>
+      </div></details>
     </div>
   );
 }
