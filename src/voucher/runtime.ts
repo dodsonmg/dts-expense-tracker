@@ -1,3 +1,5 @@
+import { officeHelpDialog } from '../help/dom';
+import type { HelpTopicId } from '../help/topics';
 import { buildReport } from '../lib/report';
 import { buildXlsx, XLSX_MIME } from '../lib/xlsx';
 import { money, slugify } from '../lib/format';
@@ -89,6 +91,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
   }
   function save() {
     const clone = document.documentElement.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('.office-help').forEach(node => node.remove());
     clone.querySelector('#voucher-root')!.replaceChildren();
     clone.querySelector('#voucher-data')!.textContent = safeJson(state);
     download(new Blob(['<!doctype html>\n', clone.outerHTML], { type: 'text/html' }), 'Start Here - progress.html');
@@ -102,6 +105,14 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
       download(new Blob([buf], { type: XLSX_MIME }), 'dts-final-' + slugify(d.tripName) + '.xlsx');
       status.textContent = 'Final spreadsheet download requested.';
     } catch { status.textContent = 'Spreadsheet export failed. Save your worksheet and try again.'; }
+  }
+  function help(topic: HelpTopicId) {
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = officeHelpDialog(topic);
+    // Keep help outside the root that render() replaces; drafts remain mounted.
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => previous?.focus());
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
   }
   function expensesView() {
     const layout = el('div'); layout.className = 'split';
@@ -118,7 +129,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
       (filter === 'usd' && r.usdPending) || r.payment === filter);
     if (!visible.some(x => x.i === active)) active = visible[0]?.i ?? -1;
     select.onchange = () => { filter = select.value; render(); };
-    list.append(el('h2','Expense list'), select);
+    list.append(el('h2','Expense list'), button('Help with expense entry',()=>help('officeExpenses')), select);
     for (const {r,i} of visible) {
       const row = el('div'); row.className = 'expense-row';
       const check = el('input'); check.type = 'checkbox'; check.checked = r.entered;
@@ -141,7 +152,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
       }
       if (r.amountUsd != null) details.append(copyLine('USD',r.amountUsd.toFixed(2)));
       if (r.miles != null) details.append(el('p','Mileage: '+r.miles+' miles × '+r.rate));
-      details.append(el('h3','Supporting receipts'));
+      details.append(el('h3','Supporting receipts'),button('Help with receipt files',()=>help('officeReceipts')));
       const files = r.receiptNo == null ? [] : data().receipts[r.receiptNo] ?? [];
       if (!files.length) details.append(el('p',r.receiptNo == null ? 'No attachments.' : 'Receipt referenced but file unavailable in export.'));
       if (files.length > 0 && files.length < (data().expenses[active].photoIds ?? []).filter(Boolean).length) details.append(el('p','Some referenced attachments were unavailable in the export.'));
@@ -162,7 +173,7 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
   }
   function mieView() {
     const section = el('section');
-    section.append(el('h2','M&IE calculator'),el('p','USD only; allowances count toward Personal reimbursement.'));
+    section.append(el('h2','M&IE calculator'),button('Help with M&IE',()=>help('officeMie')),el('p','USD only; allowances count toward Personal reimbursement.'));
     for (const [i,s] of data().segments.entries()) {
       const card = el('div'); card.className='segment';
       card.append(field('Location',s.location,v=>{s.location=v;changed();}));
@@ -177,9 +188,9 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
     return section;
   }
   function verifyView() {
-    const section=el('section'); section.append(el('h2','DTS reconciliation'),el('p','Check a row after comparing with DTS, or enter its DTS amount to calculate a difference. Pending USD amounts keep comparisons incomplete.'));
+    const section=el('section'); section.append(el('h2','DTS reconciliation'),button('Help with verification',()=>help('officeVerify')),el('p','Check a row after comparing with DTS, or enter its DTS amount to calculate a difference. Pending USD amounts keep comparisons incomplete.'));
     const table=el('table');
-    const header=el('tr'); for(const label of ['Category / account','Tracker USD','Verified','DTS USD (optional)','Difference / status']) header.append(el('th',label)); table.append(header);
+    const header=el('tr'); for(const label of ['Category / account','Recorded USD','Verified','DTS USD (optional)','Difference / status']) header.append(el('th',label)); table.append(header);
     function row(key:string, label:string, amount:number, pending:number, expected:number|null, update:(v:number|null)=>void) {
       const tr=el('tr');
       const input=el('td');
@@ -214,10 +225,12 @@ export function mountVoucher(root: HTMLElement, state: VoucherState) {
     const summary=el('div');summary.className='summary';
     for(const a of r.accounts) summary.append(el('strong',a.label+': '+usd(a.usd)));
     summary.append(el('strong','Total: '+usd(r.accountTotal.usd)));
-    const nav=el('nav');
+    const nav=el('nav'); nav.setAttribute('aria-label','Worksheet sections');
     for(const tab of ['Expenses','M&IE','Reconciliation']) {const b=button(tab,()=>{view=tab;render();});b.setAttribute('aria-pressed',String(view===tab));nav.append(b);}
+    nav.append(button('Worksheet help',()=>help('officeStart')));
     const tools=el('div');tools.className='line';
-    tools.append(button('Save worksheet',save),button('Export final spreadsheet',()=>{void exportFinal();}),button('Reset to original',()=>{if(window.confirm('Discard all worksheet changes?')){state.current=structuredClone(state.original);active=0;changed();}}));
+    if (!state.publicExample) tools.append(button('Save worksheet',save),button('Export final spreadsheet',()=>{void exportFinal();}),button('Reset to original',()=>{if(window.confirm('Discard all worksheet changes?')){state.current=structuredClone(state.original);active=0;changed();}}));
+    tools.append(button('Help with saving progress',()=>help('officeSave')));
     root.replaceChildren(title,summary,nav,view==='Expenses'?expensesView():view==='M&IE'?mieView():verifyView(),tools,status);
     if(dirty) status.textContent='Working copy changed. Save worksheet before closing.';
   }

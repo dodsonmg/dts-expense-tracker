@@ -20,11 +20,11 @@ Do not deploy this branch or merge to main until integrated acceptance and carto
 
 - [x] 0: inspect baseline, history, instructions and browser regression.
 - [x] 1: simplified List / Totals / Export, optional M&IE, naming, compatibility tests.
-- [ ] 2: help architecture, fictional real screenshots, three representative SVG cartoons.
-- [ ] Required checkpoint: user approval of actual Entry / List / Export cartoons.
-- [ ] 3: screen help, central index, preserve unfinished work and attachment tests.
-- [ ] 4: self-contained worksheet help, saved-copy / offline browser tests.
-- [ ] 5: public overview, optional production worksheet example, documentation audit.
+- [x] 2: help architecture, fictional real screenshots, three representative SVG cartoons.
+- [x] Required checkpoint: user approved actual Entry / List / Export cartoons in chat.
+- [x] 3: screen help, central index, preserve unfinished work and attachment tests.
+- [x] 4: self-contained worksheet help, saved-copy / offline browser tests.
+- [x] 5: public overview, optional production worksheet example, documentation audit.
 - [ ] 6: integrated regression, PR / CI, coordinated release, live URL verification.
 
 ## Decisions
@@ -44,3 +44,11 @@ Do not deploy this branch or merge to main until integrated acceptance and carto
 Append stage verification and concrete blockers here as work proceeds.
 
 Stage 1: 270 existing/adapted tests pass, plus new historical compatibility integration test. Lint, typecheck and production build pass. Removed phone-only reconciliation assertions are replaced by recorded-summary checks; financial reconciliation tests remain in lib and worksheet coverage.
+
+Artwork approval: user selected “Approve this style and density for the remaining cartoons”. Original SVG figures, short dialogue, accessible captions and real screenshots approved. Proceed with remaining topic illustrations.
+
+Integrated local acceptance passed with 278 tests in 31 files, lint, TypeScript,
+production build and both Chromium regressions. The missing-file test now waits
+for its download before the next test captures a ZIP. Refreshed fictional
+screenshots and checked SVG text bounds. See acceptance.md for device checks.
+Remaining release evidence belongs in the release PR and Pages workflow.

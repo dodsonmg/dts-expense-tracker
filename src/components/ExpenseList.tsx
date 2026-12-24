@@ -119,7 +119,8 @@ export function ExpenseList({
                   role="button"
                   tabIndex={0}
                   onKeyDown={(ev) => {
-                    if (ev.key === 'Enter' || ev.key === ' ') setEditing(e.id);
+                    if (ev.target !== ev.currentTarget) return;
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setEditing(e.id); }
                   }}
                 >
                   <div className="row__main">

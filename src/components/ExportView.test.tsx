@@ -341,4 +341,39 @@ describe('ExportView — receipts zip', () => {
     await waitFor(() => expect(screen.getByText(/Saved dts-receipts/)).toBeInTheDocument());
     expect(screen.queryByText(/export failed/i)).toBeNull();
   });
+  it('counts files separately from expenses and keeps secondary controls collapsed', () => {
+    render(<ExportView {...base} expenses={[exp({photoIds:['p','q'],amount_gbp:10,amount_usd:null})]} onLoadPhoto={vi.fn()} />);
+    expect(screen.getByText(/2 referenced attachments across 1 expense/)).toBeInTheDocument();
+    expect(screen.getByText(/1 expense with USD pending/)).toBeInTheDocument();
+    expect(screen.getByRole('button',{name:/receipts \(\.zip\)/i})).toHaveClass('btn--primary');
+    expect(screen.getByText('Other export formats').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('Backup and restore').closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Other export formats'));
+    expect(screen.getByRole('button',{name:'Download CSV'})).toBeVisible();
+  });
+  it('reports missing referenced files without claiming they were included', async () => {
+    render(<ExportView {...base} expenses={[exp({photoIds:['missing']})]} onLoadPhoto={vi.fn().mockResolvedValue(null)} />);
+    fireEvent.click(screen.getByRole('button',{name:/receipts \(\.zip\)/i}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 referenced attachment was unavailable and omitted');
+    await screen.findByText(/Saved dts-receipts/);
+  });
+  it.each([{segments:[]},{segments:[{id:'mie',location:'Fictional',full_rate:80,partial_rate:60,full_days:2,partial_days:1}]}])('exports a trip without attachments, with optional preliminary M&IE %j', async ({segments}) => {
+    const capture=vi.spyOn(URL,'createObjectURL');const original=capture.getMockImplementation();let exported:Blob|undefined;
+    capture.mockImplementation(blob=>{if(blob instanceof Blob && blob.type==='application/zip')exported=blob;return original?original(blob):'blob:test';});
+    try {
+      render(<ExportView {...base} segments={segments} expenses={segments.length?[]:[exp({entered:true})]} expected={{LODGING:9}} accountExpected={{gtcc:9,personal:0,total:9}} onLoadPhoto={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button',{name:/receipts \(\.zip\)/i}));
+      await waitFor(()=>expect(exported).toBeDefined());
+      const zip=await JSZip.loadAsync(await exported!.arrayBuffer());
+      const doc=new DOMParser().parseFromString(await zip.file('Start Here.html')!.async('string'),'text/html');
+      const state=JSON.parse(doc.querySelector('#voucher-data')!.textContent!);
+      expect(state.original.segments).toEqual(segments);
+      expect(state.original.expected).toEqual({LODGING:9});
+      expect(state.original.accountExpected).toEqual({gtcc:9,personal:0,total:9});
+      if(!segments.length)expect(state.original.expenses[0].entered).toBe(true);
+      expect(Object.keys(zip.files).filter(n=>n.startsWith('receipts/'))).toEqual([]);
+      expect(Object.keys(zip.files).some(n=>n.endsWith('.xlsx'))).toBe(true);
+    } finally {capture.mockRestore();}
+  });
+
 });

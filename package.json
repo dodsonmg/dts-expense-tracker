@@ -14,7 +14,10 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "gen-icons": "node scripts/gen-icons.mjs",
-    "test:voucher-browser": "node scripts/verify-voucher.mjs"
+    "test:voucher-browser": "node scripts/verify-voucher.mjs",
+    "test:app-browser": "node scripts/verify-app.mjs",
+    "capture:help": "node scripts/capture-help.mjs",
+    "gen:help": "node scripts/gen-help-cartoons.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

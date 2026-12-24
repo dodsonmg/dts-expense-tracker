@@ -10,6 +10,7 @@ export interface VoucherData {
   receipts: Record<number, string[]>;
 }
 export interface VoucherState {
+  publicExample?: boolean;
   original: VoucherData;
   current: VoucherData;
 }

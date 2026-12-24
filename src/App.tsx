@@ -1,3 +1,4 @@
+import { HelpButton, HelpProvider } from './help/Help';
 import { useEffect, useState } from 'react';
 import { useTrips } from './useTrips';
 import { useTripData } from './useTripData';
@@ -26,8 +27,10 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 export default function App() {
-  const [backupRequested, setBackupRequested] = useState(false);
-  const [tab, setTab] = useState<TabId>('entry');
+  const [backupRequest, setBackupRequest] = useState(0);
+  const [tab, setTab] = useState<TabId>(() => window.location.hash.startsWith('#help-') ? 'help' : 'entry');
+  const [previousTab, setPreviousTab] = useState<Exclude<TabId, 'help'>>('entry');
+  const screenTab = tab === 'help' ? previousTab : tab;
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const trips = useTrips();
   const trip = useTripData(trips.activeTripId, trips.reloadEpoch);
@@ -58,7 +61,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <HelpProvider><div className="app">
       <header className="app__header">
         <h1>DTS Expense App</h1>
         {trips.loaded && (
@@ -79,7 +82,7 @@ export default function App() {
         visible={backupNudge.shouldNudge}
         daysSinceBackup={backupNudge.daysSinceBackup}
         onDismiss={backupNudge.dismiss}
-        onGoToBackup={() => { setBackupRequested(true); setTab('export'); }}
+        onGoToBackup={() => { setBackupRequest(n => n + 1); setTab('export'); }}
       />
 
       {restoreMessage && (
@@ -97,15 +100,17 @@ export default function App() {
       )}
 
       <main className="app__main">
+        <div hidden={tab === 'help'}>
+        <div className="screen-heading"><h2>{TABS.find(t => t.id === screenTab)?.label}</h2><HelpButton topic={screenTab} /></div>
         {!ready ? (
           <p className="muted">Loading…</p>
-        ) : tab === 'entry' ? (
+        ) : screenTab === 'entry' ? (
           <EntryForm
             onAdd={trip.addExpense}
             onAttachPhoto={trip.attachPhoto}
             onDone={() => setTab('list')}
           />
-        ) : tab === 'list' ? (
+        ) : screenTab === 'list' ? (
           <ExpenseList
             expenses={trip.expenses}
             onUpdate={trip.updateExpense}
@@ -114,22 +119,22 @@ export default function App() {
             onRemovePhoto={trip.removePhoto}
             onLoadPhoto={trip.getPhoto}
           />
-        ) : tab === 'mie' ? (
+        ) : screenTab === 'mie' ? (
           <MieView
             segments={trip.segments}
             onAdd={trip.addSegment}
             onUpdate={trip.updateSegment}
             onDelete={trip.deleteSegment}
           />
-        ) : tab === 'totals' ? (
+        ) : screenTab === 'totals' ? (
           <TotalsView
             expenses={trip.expenses}
             segments={trip.segments}
 
           />
-        ) : tab === 'export' ? (
+        ) : screenTab === 'export' ? (
           <ExportView
-            openBackup={backupRequested}
+            backupRequest={backupRequest}
             tripName={activeTrip?.name ?? ''}
             expenses={trip.expenses}
             segments={trip.segments}
@@ -141,9 +146,9 @@ export default function App() {
             lastBackup={backupNudge.lastBackup}
             onBackedUp={backupNudge.markBackedUp}
           />
-        ) : (
-          <HelpView />
-        )}
+        ) : null}
+        </div>
+        {tab === 'help' && <><button type="button" className="btn" onClick={() => setTab(previousTab)}>Return to {TABS.find(t => t.id === previousTab)?.label}</button><HelpView /></>}
       </main>
 
       <nav className="tabbar">
@@ -151,7 +156,7 @@ export default function App() {
           <button
             key={t.id}
             className={`tabbar__btn${tab === t.id ? ' tabbar__btn--active' : ''}`}
-            onClick={() => setTab(t.id)}
+            onClick={() => { if (t.id !== 'help') setPreviousTab(t.id); else if (tab !== 'help') setPreviousTab(tab); setTab(t.id); }}
             aria-current={tab === t.id}
           >
             <span className="tabbar__icon" aria-hidden>
@@ -161,6 +166,6 @@ export default function App() {
           </button>
         ))}
       </nav>
-    </div>
+    </div></HelpProvider>
   );
 }

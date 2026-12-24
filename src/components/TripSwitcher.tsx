@@ -1,3 +1,4 @@
+import { HelpButton } from '../help/Help';
 import { useState } from 'react';
 import type { Trip } from '../types';
 
@@ -166,6 +167,7 @@ export function TripSwitcher({
 
       {open && (
         <div className="card stack trip-switch__panel">
+          <div className="screen-heading"><h2>Trips</h2><HelpButton topic="trips" /></div>
           {visibleTrips.map((t) => renderRow(t))}
 
           {archivedTrips.length > 0 && (

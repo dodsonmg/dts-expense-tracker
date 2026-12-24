@@ -35,3 +35,6 @@ jobs:
 
       - name: Offline voucher browser regression
         run: npm run test:voucher-browser
+
+      - name: Mobile app and public overview browser regression
+        run: npm run test:app-browser

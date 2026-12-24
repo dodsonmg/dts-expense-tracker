@@ -717,3 +717,19 @@ h2 {
 .warning { color:var(--warn); }
 .secondary-controls { padding-top:1rem; }
 @media(max-width:420px) { .row__body { flex-direction:column; gap:.4rem; } .row__meta { align-items:flex-start; text-align:left; white-space:normal; } .row__sub { flex-wrap:wrap; } }
+
+.screen-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.screen-heading h2 { margin:0; }
+.help-button { min-width:44px; min-height:44px; padding:.3rem; font:600 1.1rem system-ui; color:var(--accent); border:1px solid var(--line); border-radius:50%; background:var(--surface); cursor:pointer; }
+.help-dialog { color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:14px; width:calc(100% - 1.5rem); max-width:660px; max-height:88dvh; padding:1rem; }
+.help-dialog::backdrop { background:rgb(0 0 0 / .75); }
+.help-dialog__header { display:flex; align-items:center; justify-content:space-between; gap:1rem; position:sticky; top:-1rem; background:var(--bg); padding:.5rem 0; z-index:1; }
+.help-dialog__header .btn { flex:0 0 auto; }
+.help-content { line-height:1.6; font-size:.95rem; }
+.help-content ol { padding-left:1.4rem; }
+.help-content li + li { margin-top:.8rem; }
+.help-content figure { margin:1rem 0; text-align:center; }
+.help-content figcaption { font-size:.8rem; color:var(--muted); }
+.help-cartoon { width:100%; height:auto; background:white; border-radius:9px; }
+.help-screenshot { width:100%; max-width:360px; height:auto; border:1px solid var(--line); border-radius:9px; }
+button:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

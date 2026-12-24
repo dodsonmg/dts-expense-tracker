@@ -8,7 +8,7 @@ import { buildReceiptZip, receiptFilename, zipFilename, ZIP_MIME, type ReceiptPh
 import { backupFilename, BackupParseError, parseBackup, type Backup } from '../lib/backup';
 
 interface Props {
-  openBackup?: boolean;
+  backupRequest?: number;
   tripName: string;
   expenses: Expense[];
   segments: MieSegment[];
@@ -28,11 +28,10 @@ function relativeDays(at: string): string {
   return `${days} days ago`;
 }
 
-// Export to email to self. A formatted .xlsx (reconciliation tables at the top)
-// is primary; a plain CSV is kept as a lightweight fallback. Sharing uses the
-// Web Share API (iOS shows Mail) with a download fallback.
+// Voucher ZIP is the office handoff. Secondary Excel/CSV and whole-device
+// JSON backup remain distinct. Sharing uses the Web Share API with a download fallback.
 export function ExportView({
-  openBackup = false,
+  backupRequest = 0,
   tripName,
   expenses,
   segments,
@@ -51,11 +50,11 @@ export function ExportView({
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const backupRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (openBackup && backupRef.current) {
+    if (backupRequest > 0 && backupRef.current) {
       backupRef.current.open = true;
       backupRef.current.scrollIntoView?.({ block: 'start' });
     }
-  }, [openBackup]);
+  }, [backupRequest]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const empty = expenses.length === 0 && segments.length === 0;
@@ -201,12 +200,12 @@ export function ExportView({
           ⇪ Export voucher worksheet &amp; receipts (.zip)
         </button>
         <p className="muted small">Includes <strong>Start Here.html</strong>, the original Excel workbook and available numbered receipt files matching the <strong>Receipt #</strong> column. Each expense can have two attachments. Unavailable files are reported after export.</p>
-        <p className="muted small">Transfer the ZIP using an approved method. On your office computer, extract the entire ZIP and open Start Here.html in Edge or Chrome alongside DTS. Keep the receipts folder beside it. Enter expenses, attach the corresponding actual files from that folder, finalize M&amp;IE and verify totals. Save a working copy to keep progress. Worksheet changes do not synchronize back to your phone. The Excel workbook is a fallback if local HTML is blocked.</p>
+        <p className="muted small">Transfer the ZIP using an approved method. At the office, extract it and open Start Here.html in Edge or Chrome alongside DTS. Keep the receipts folder beside it. Complete entry, M&amp;IE and verification there. Changes do not synchronize back to your phone. Use Excel if local HTML is blocked.</p>
       </section>
       <details className="card"><summary>Other export formats</summary><div className="stack secondary-controls">
       <button
         type="button"
-        className="btn btn--primary btn--big"
+        className="btn"
         disabled={empty || busy}
         onClick={() =>
           withBusy(async () => {
